@@ -105,5 +105,22 @@
   "cat.drinks": "Boissons",
   "cat.household": "Entretien",
   "cat.personal": "Hygiène",
-  "sidebar_title": "Panier"
+  "sidebar_title": "Panier",
+  "import": "Importer",
+  "import_title": "Importer dans {list}",
+  "import_text": "Les éléments non cochés d'une autre liste de tâches de Home Assistant sont ajoutés ici ; ceux déjà sur cette liste sont ignorés. Les éléments cochés sont seulement mémorisés pour les suggestions. L'autre liste reste telle quelle.",
+  "import_none": "Il n'y a pas d'autres listes de tâches dans Home Assistant.",
+  "import_open": {
+    "one": "{n} à faire",
+    "other": "{n} à faire"
+  },
+  "import_go": "Importer",
+  "import_done": {
+    "one": "{n} article ajouté.",
+    "other": "{n} articles ajoutés."
+  },
+  "import_skipped": {
+    "one": "{n} était déjà sur la liste.",
+    "other": "{n} étaient déjà sur la liste."
+  }
 }

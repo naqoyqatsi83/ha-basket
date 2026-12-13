@@ -400,6 +400,32 @@ async function run() {
     entry.blur();
     await wait(250);
 
+    // import from another to-do list of Home Assistant: open items added, done ones remembered, no doubles
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="import"]').click();
+    await wait(150);
+    const srcs = [...sheet.querySelectorAll("[data-impsrc]")];
+    ok(srcs.length === 2 && srcs[0].textContent.includes("Shopping list") && srcs[0].textContent.includes("3 open")
+      && sheet.querySelector('[data-act="importgo"]').disabled, "import: the other to-do lists, nothing picked yet");
+    srcs[0].click();
+    sheet.querySelector('[data-act="importgo"]').click();
+    await wait(300);
+    const gro = () => hass.data.items.groceries.filter((i) => !i.done).map((i) => i.name);
+    const milkBefore = gro().filter((n) => n === "Milk").length;
+    ok(gro().includes("Dish sponges") && gro().includes("Rice") && hass.data.items.groceries.find((i) => i.name === "Rice").quantity === "2 kg"
+      && !gro().includes("Honey") && hass.data.memory.honey, "imported: open items with their quantity; a done one only remembered");
+    ok(!sheet.open && /^\d+ items? added\./.test(root.querySelector(".toast").textContent), "sheet closed, message");
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="import"]').click();
+    await wait(150);
+    sheet.querySelector("[data-impsrc]").click();
+    sheet.querySelector('[data-act="importgo"]').click();
+    await wait(300);
+    ok(gro().filter((n) => n === "Milk").length === milkBefore && gro().filter((n) => n === "Rice").length === 1
+      && root.querySelector(".toast").textContent.startsWith("0 items added. 3 were already"), "again: nothing doubled");
+
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
     ok(canvas.hidden, "no snow by default");

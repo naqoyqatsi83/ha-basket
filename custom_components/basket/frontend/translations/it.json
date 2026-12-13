@@ -105,5 +105,22 @@
   "cat.drinks": "Bevande",
   "cat.household": "Casa",
   "cat.personal": "Cura della persona",
-  "sidebar_title": "Carrello"
+  "sidebar_title": "Carrello",
+  "import": "Importa",
+  "import_title": "Importa in {list}",
+  "import_text": "Gli elementi aperti di un'altra lista di attività di Home Assistant vengono aggiunti qui; quelli già in questa lista vengono saltati. Quelli spuntati vengono solo ricordati per i suggerimenti. L'altra lista resta com'è.",
+  "import_none": "Non ci sono altre liste di attività in Home Assistant.",
+  "import_open": {
+    "one": "{n} aperto",
+    "other": "{n} aperti"
+  },
+  "import_go": "Importa",
+  "import_done": {
+    "one": "{n} articolo aggiunto.",
+    "other": "{n} articoli aggiunti."
+  },
+  "import_skipped": {
+    "one": "{n} era già nella lista.",
+    "other": "{n} erano già nella lista."
+  }
 }

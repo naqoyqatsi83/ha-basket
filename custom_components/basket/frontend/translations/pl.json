@@ -113,5 +113,28 @@
   "cat.drinks": "Napoje",
   "cat.household": "Dom",
   "cat.personal": "Higiena",
-  "sidebar_title": "Koszyk"
+  "sidebar_title": "Koszyk",
+  "import": "Importuj",
+  "import_title": "Import do listy {list}",
+  "import_text": "Nieodhaczone pozycje z innej listy zadań Home Assistant zostaną dodane tutaj; te, które już są na tej liście, zostaną pominięte. Odhaczone zostaną tylko zapamiętane dla podpowiedzi. Druga lista pozostanie bez zmian.",
+  "import_none": "W Home Assistant nie ma innych list zadań.",
+  "import_open": {
+    "one": "{n} otwarta",
+    "few": "{n} otwarte",
+    "many": "{n} otwartych",
+    "other": "{n} otwartej"
+  },
+  "import_go": "Importuj",
+  "import_done": {
+    "one": "Dodano {n} produkt.",
+    "few": "Dodano {n} produkty.",
+    "many": "Dodano {n} produktów.",
+    "other": "Dodano {n} produktu."
+  },
+  "import_skipped": {
+    "one": "{n} już był na liście.",
+    "few": "{n} już były na liście.",
+    "many": "{n} już było na liście.",
+    "other": "{n} już było na liście."
+  }
 }

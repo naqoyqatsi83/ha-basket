@@ -105,5 +105,22 @@
   "cat.drinks": "Drinks",
   "cat.household": "Household",
   "cat.personal": "Personal care",
-  "sidebar_title": "Basket"
+  "sidebar_title": "Basket",
+  "import": "Import",
+  "import_title": "Import into {list}",
+  "import_text": "Open items from another to-do list of Home Assistant are added here; ones already on this list are skipped. Ticked ones are only remembered for suggestions. The other list stays as it is.",
+  "import_none": "There are no other to-do lists in Home Assistant.",
+  "import_open": {
+    "one": "{n} open",
+    "other": "{n} open"
+  },
+  "import_go": "Import",
+  "import_done": {
+    "one": "{n} item added.",
+    "other": "{n} items added."
+  },
+  "import_skipped": {
+    "one": "{n} was already on the list.",
+    "other": "{n} were already on the list."
+  }
 }

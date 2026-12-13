@@ -105,5 +105,22 @@
   "cat.drinks": "Dranken",
   "cat.household": "Huishouden",
   "cat.personal": "Verzorging",
-  "sidebar_title": "Mandje"
+  "sidebar_title": "Mandje",
+  "import": "Importeren",
+  "import_title": "Importeren in {list}",
+  "import_text": "Open items uit een andere takenlijst van Home Assistant worden hier toegevoegd; wat al op deze lijst staat, wordt overgeslagen. Afgevinkte items worden alleen onthouden voor suggesties. De andere lijst blijft zoals hij is.",
+  "import_none": "Er zijn geen andere takenlijsten in Home Assistant.",
+  "import_open": {
+    "one": "{n} open",
+    "other": "{n} open"
+  },
+  "import_go": "Importeren",
+  "import_done": {
+    "one": "{n} artikel toegevoegd.",
+    "other": "{n} artikelen toegevoegd."
+  },
+  "import_skipped": {
+    "one": "{n} stond al op de lijst.",
+    "other": "{n} stonden al op de lijst."
+  }
 }

@@ -4,7 +4,7 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app; demo, README with
+Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app), step 4: import done, section order per list to do (demo, README with
 screenshots; all checks green). The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged
 for testing from HACS (custom repository, no release yet). `.github/workflows/validate.yml` runs HACS validation
 and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
@@ -122,7 +122,9 @@ or design.
    `pytest-homeassistant-custom-component`.
 2. The UI as a card on top of those websocket commands (lists, categories, suggestions, ticking).
 3. The PWA: auth, service worker, IndexedDB cache and offline queue, install on the home screen.
-4. Private lists, category order per list, import from the built-in shopping list.
+4. Private lists (done), import from the built-in shopping list or any to-do entity (done 2026-12-13: list menu >
+   Import, via `todo.get_items`; open items added unless an open item of that name is there, done ones only
+   remembered, the source is never changed), category order per list (to do).
 5. README with pictures, `hacs.json`, CHANGELOG, CI (tests, hassfest, HACS validation once public), v0.1.0.
 
 ## conventions

@@ -68,6 +68,15 @@ export const FIELDS = {
   "basket/list/update": ["list_id", "name", "private", "sort"],
   "basket/memory/forget": ["name"],
   "basket/image/delete": ["name"],
+  "basket/import": ["entity_id", "list_id"],
+};
+
+// Other to-do lists in the made-up Home Assistant, to import from.
+const DEMO_TODO = {
+  "todo.shopping_list": { name: "Shopping list", items: [
+    { summary: "Milk", status: "needs_action" }, { summary: "Dish sponges", status: "needs_action" },
+    { summary: "Rice", description: "2 kg", status: "needs_action" }, { summary: "Honey", status: "completed" }] },
+  "todo.chores": { name: "Chores", items: [{ summary: "Water the plants", status: "needs_action" }] },
 };
 
 // A made-up picture for the demo: a bag of coffee beans.
@@ -230,6 +239,27 @@ export class FakeHass {
         delete d.items[msg.list_id];
         this.emitList(msg.list_id);
         return null;
+      case "basket/import/sources":
+        return { sources: Object.entries(DEMO_TODO).map(([entity_id, t]) => ({ entity_id, name: t.name,
+          open: t.items.filter((i) => i.status === "needs_action").length })) };
+      case "basket/import": {
+        const src = DEMO_TODO[msg.entity_id];
+        if (!items) throw { code: "not_found", message: "No list" };
+        if (!src) throw { code: "import_failed", message: "No such to-do list" };
+        const counts = { added: 0, skipped: 0, remembered: 0 };
+        for (const t of src.items) {
+          const key = memoryKey(t.summary);
+          if (t.status === "completed") {
+            if (!d.memory[key]) { d.memory[key] = { name: t.summary, quantity: "", count: 0, last_bought: null }; counts.remembered++; }
+            continue;
+          }
+          if (items.some((i) => !i.done && memoryKey(i.name) === key)) { counts.skipped++; continue; }
+          this.handle({ type: "basket/item/add", list_id: msg.list_id, name: t.summary, ...(t.description ? { quantity: t.description } : {}) });
+          counts.added++;
+        }
+        this.emit({ memory: d.memory });
+        return counts;
+      }
       case "basket/image/delete": {
         const key = memoryKey(msg.name), m = d.memory[key];
         if (m && m.image) { this.images.delete(m.image); delete m.image; this.emit({ memory: { [key]: m } }); }

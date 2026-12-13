@@ -105,5 +105,22 @@
   "cat.drinks": "Bebidas",
   "cat.household": "Hogar",
   "cat.personal": "Cuidado personal",
-  "sidebar_title": "Cesta"
+  "sidebar_title": "Cesta",
+  "import": "Importar",
+  "import_title": "Importar a {list}",
+  "import_text": "Los elementos pendientes de otra lista de tareas de Home Assistant se añaden aquí; los que ya están en esta lista se omiten. Los marcados solo se recuerdan para las sugerencias. La otra lista queda como está.",
+  "import_none": "No hay otras listas de tareas en Home Assistant.",
+  "import_open": {
+    "one": "{n} pendiente",
+    "other": "{n} pendientes"
+  },
+  "import_go": "Importar",
+  "import_done": {
+    "one": "{n} artículo añadido.",
+    "other": "{n} artículos añadidos."
+  },
+  "import_skipped": {
+    "one": "{n} ya estaba en la lista.",
+    "other": "{n} ya estaban en la lista."
+  }
 }

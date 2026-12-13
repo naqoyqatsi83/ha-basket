@@ -118,6 +118,11 @@ data:
   item: Milk
 ```
 
+**Moving from another list:** in a Basket list's menu (`...`), *Import* copies the open items of another to-do list
+of Home Assistant, such as its built-in *Shopping list*. Items already on the Basket list are not added twice;
+ticked ones only become suggestions. The other list is not changed: delete it yourself when you no longer need
+it.
+
 ## the shop app (offline)
 
 The Home Assistant app shows nothing without a connection, and shops often have none. The shop app is the same
@@ -155,7 +160,7 @@ which also drops the photo's location and camera data.
 1. ~~The integration: lists as to-do entities, storage, websocket commands.~~
 2. ~~The dashboard card: lists, sections, suggestions, ticking.~~
 3. ~~The shop app: an installable web app that works offline.~~
-4. Section order per list (for different shops), import from Home Assistant's shopping list.
+4. ~~Import from Home Assistant's shopping list.~~ Section order per list (for different shops).
 5. Release on HACS.
 
 ## how it is built
