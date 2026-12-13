@@ -180,6 +180,7 @@ const ICON = {
   sections: '<path d="M4 6h16M4 12h10M4 18h13"/>',
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
   updown: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  az: '<path d="M3 10l3-7 3 7M4.3 7h3.4M3 14h6l-6 7h6M17 4v16M13 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -999,6 +1000,10 @@ export class BasketView extends HTMLElement {
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
     const cats = state.categories, known = new Set(cats.map((c) => c.id));
+    if (list.sort === "name") {
+      const coll = new Intl.Collator(this._lang === "sk" ? "sk" : "en", { sensitivity: "base", numeric: true });
+      open.sort((a, b) => coll.compare(a.name, b.name));
+    }
     const groups = cats.map((c, n) => ({ c, n, items: open.filter((i) => i.category === c.id) }));
     groups.push({ c: null, n: -1, items: open.filter((i) => !i.category || !known.has(i.category)) });
     for (const g of groups) {
@@ -1051,6 +1056,7 @@ export class BasketView extends HTMLElement {
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" value="${esc(list.name)}" maxlength="100"></label>`
         + (list.mine ? `<label class="check"><input type="checkbox" name="private" ${list.private ? "checked" : ""}>${t("private")}</label><p class="note">${t("private_note")}</p>` : "")
         + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`
+        + `<button class="chip ${list.sort === "name" ? "on" : ""}" data-act="sortaz" aria-pressed="${list.sort === "name"}">${icon("az")}${t("sort_az")}</button>`
         + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
@@ -1140,6 +1146,7 @@ export class BasketView extends HTMLElement {
         else this._render();
         return;
       }
+      case "sortaz": if (list) this._send({ type: "basket/list/update", list_id: list.id, sort: list.sort === "name" ? "added" : "name" }); return;
       case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;

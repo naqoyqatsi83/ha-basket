@@ -283,6 +283,29 @@ async function run() {
     sheet.querySelector('[data-act="close"]').click();
     await wait(30);
 
+    // A to Z within each section, per list, shared through the server
+    const sections = () => {
+      const out = [];
+      for (const el of root.querySelectorAll(".body > .sec, .body > .item")) {
+        if (el.classList.contains("sec")) out.push([]);
+        else if (out.length) out[out.length - 1].push(el.querySelector(".name").textContent);
+      }
+      return out;
+    };
+    const coll = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+    const sortedAZ = () => sections().every((names) => names.every((n, k) => !k || coll.compare(names[k - 1], n) <= 0));
+    ok(!sortedAZ(), "items as added by default (demo data is not A to Z)");
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="sortaz"]').click();
+    await wait(150);
+    ok(hass.data.lists[0].sort === "name" && sortedAZ() && sheet.querySelector('[data-act="sortaz"]').classList.contains("on"), "A to Z on: sorted in each section, saved on the list");
+    sheet.querySelector('[data-act="sortaz"]').click();
+    await wait(150);
+    ok(hass.data.lists[0].sort === "added" && !sortedAZ(), "A to Z off again");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
     ok(canvas.hidden, "no snow by default");

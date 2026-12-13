@@ -25,7 +25,7 @@ from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
 from .const import DOMAIN
-from .store import BasketError, BasketStore
+from .store import SORTS, BasketError, BasketStore
 
 type Msg = dict[str, Any]
 type Handler = Callable[[HomeAssistant, websocket_api.ActiveConnection, Msg], None]
@@ -75,6 +75,7 @@ def _list_info(lst: dict[str, Any], user_id: str | None) -> dict[str, Any]:
         "id": lst["id"],
         "name": lst["name"],
         "private": lst["private"],
+        "sort": lst.get("sort", "added"),
         "mine": lst["owner"] is not None and lst["owner"] == user_id,
         "created": lst.get("created"),
         "changed": lst.get("changed") or lst.get("created"),
@@ -170,16 +171,21 @@ def ws_list_create(
         vol.Required("list_id"): str,
         vol.Optional("name"): _NAME,
         vol.Optional("private"): bool,
+        vol.Optional("sort"): vol.In(SORTS),
     }
 )
 @_handle_errors
 def ws_list_update(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
 ) -> None:
-    """Rename a list or make it private or shared (owner only)."""
+    """Rename a list, set its item order, or make it private or shared (owner only)."""
     user_id = connection.user.id
     lst = _store(hass).update_list(
-        msg["list_id"], name=msg.get("name"), private=msg.get("private"), user_id=user_id
+        msg["list_id"],
+        name=msg.get("name"),
+        private=msg.get("private"),
+        sort=msg.get("sort"),
+        user_id=user_id,
     )
     connection.send_result(msg["id"], {"list": _list_info(lst, user_id)})
 

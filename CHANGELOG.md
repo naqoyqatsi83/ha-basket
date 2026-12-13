@@ -39,6 +39,8 @@ All notable changes to this project are documented here, in the form of
   changed. The integration stores the name of the user who adds an item and a list's last change.
 - *Order of lists* in the list menu: move lists up and down (websocket command `basket/list/order`). A private
   list of someone else keeps its place.
+- *A to Z* in the list menu: items within each section in alphabetical order, set per list for everyone
+  (`basket/list/update` with `sort`: `added` or `name`). Off by default: items keep the order they were added.
 - The basket (ticked items) is open by default; closing it is remembered on the device.
 - Emptying the basket asks first: *Empty the basket? 3 ticked items leave the list.*
 - *Snow* in the list menu: snowflakes (mostly small ones) fall over Basket. Off by default, remembered on the device; still flakes when

@@ -64,7 +64,7 @@ export const FIELDS = {
   "basket/list/create": ["name", "private"],
   "basket/list/delete": ["list_id"],
   "basket/list/order": ["order"],
-  "basket/list/update": ["list_id", "name", "private"],
+  "basket/list/update": ["list_id", "name", "private", "sort"],
   "basket/memory/forget": ["name"],
 };
 
@@ -182,6 +182,10 @@ export class FakeHass {
         const lst = d.lists.find((l) => l.id === msg.list_id);
         if ("name" in msg) lst.name = msg.name;
         if ("private" in msg) lst.private = msg.private;
+        if ("sort" in msg) {
+          if (!["added", "name"].includes(msg.sort)) throw { code: "invalid_format", message: "Unknown sort" };
+          lst.sort = msg.sort;
+        }
         this.emitList(lst.id);
         return { list: lst };
       }
