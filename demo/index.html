@@ -14,7 +14,7 @@
   URL options: lang=sk, dark=1, w=<px>, list=<name>, latency=<ms>,
   panel=1 (the sidebar page instead of the card; narrow=1 as on a phone),
   q=<text typed into the entry>, sheet=item|cats|list|new|app, basket=1 (open "in the basket"),
-  live=1 (another phone ticks items).
+  live=1 (another phone ticks items), snow=1.
 -->
 <div id="box"></div>
 <script type="module">
@@ -25,7 +25,12 @@ import { FakeHass } from "./fake-hass.js";
 const p = new URLSearchParams(location.search);
 if (p.get("dark")) document.body.classList.add("dark");
 if (p.get("w")) document.getElementById("box").style.maxWidth = p.get("w") + "px";
-try { localStorage.removeItem("basket-card:list"); localStorage.removeItem("basket-panel:list"); } catch (e) {}
+try {
+  localStorage.removeItem("basket-card:list"); localStorage.removeItem("basket-panel:list");
+  // the basket closed unless basket=1 (as in the README pictures), snow with snow=1
+  localStorage.setItem("basket:basket-open", p.get("basket") ? "1" : "0");
+  localStorage.setItem("basket:snow", p.get("snow") ? "1" : "0");
+} catch (e) {}
 const panel = !!p.get("panel");
 if (panel) { document.body.classList.add("bare"); document.getElementById("box").style.maxWidth = "none"; }
 

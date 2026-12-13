@@ -48,6 +48,21 @@ export function demoData() {
   return { lists, items, categories: cats, memory };
 }
 
+/** The fields each command accepts (besides type and id), as in the integration's websocket.py. */
+export const FIELDS = {
+  "basket/category/add": ["category_id", "name"],
+  "basket/category/delete": ["category_id"],
+  "basket/category/order": ["order"],
+  "basket/item/add": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
+  "basket/item/delete": ["changed_at", "item_ids", "list_id"],
+  "basket/item/tick": ["changed_at", "done", "item_id", "list_id"],
+  "basket/item/update": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
+  "basket/list/create": ["name", "private"],
+  "basket/list/delete": ["list_id"],
+  "basket/list/update": ["list_id", "name", "private"],
+  "basket/memory/forget": ["name"],
+};
+
 export class FakeHass {
   constructor({ language = "en", latency = 60, data = demoData() } = {}) {
     this.language = language;
@@ -88,6 +103,13 @@ export class FakeHass {
 
   callWS(msg) {
     this.log.push(msg);
+    // Like Home Assistant's schemas: an unknown field fails the whole command (tests/test_websocket.py keeps
+    // this table equal to the integration's).
+    const allowed = FIELDS[msg.type];
+    const extra = allowed && Object.keys(msg).filter((k) => k !== "type" && k !== "id" && !allowed.includes(k));
+    if (extra && extra.length) {
+      return Promise.reject({ code: "invalid_format", message: `extra keys not allowed @ data['${extra[0]}']` });
+    }
     return new Promise((resolve, reject) => setTimeout(() => {
       try { resolve(this.handle(msg)); } catch (err) { reject(err); }
     }, this.latency));
