@@ -15,5 +15,18 @@
     "abort": {
       "single_instance_allowed": "Basket is already set up. Add more lists in Basket itself."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basket options",
+        "data": {
+          "sidebar": "Show Basket in the sidebar"
+        },
+        "data_description": {
+          "sidebar": "A Basket page for every user, next to the dashboards. The card works either way."
+        }
+      }
+    }
   }
 }

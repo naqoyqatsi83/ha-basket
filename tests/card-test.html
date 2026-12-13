@@ -1,8 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>card test</title><pre id="out"></pre>
 <!-- The Basket card with the fake hass. Every line should say PASS. -->
 <div id="box" style="width:420px"></div>
+<div id="wide" style="width:1200px"></div>
 <script type="module">
 import "../custom_components/basket/frontend/basket-card.js";
+import "../custom_components/basket/frontend/basket-panel.js";
 import { parseEntry, suggest, memoryKey } from "../custom_components/basket/frontend/basket-ui.js";
 import { FakeHass } from "../demo/fake-hass.js";
 
@@ -37,7 +39,7 @@ async function run() {
   const root = card.shadowRoot;
   const secs = () => [...root.querySelectorAll(".body .sec")].map((s) => s.firstChild.nextSibling.textContent);
   const rows = () => [...root.querySelectorAll(".body > .item .name")].map((n) => n.textContent);
-  ok([...root.querySelectorAll(".tab")].map((t) => t.textContent).join("|") === "Groceries9|Drugstore3|Birthday party3|", "tabs with open counts and a new-list tab");
+  ok([...root.querySelectorAll(".tab")].map((t) => t.textContent).join("|") === "Groceries9|Drugstore3|Birthday party3|New list", "tabs with open counts and a new-list tab");
   ok(secs().join("|") === "Fruit and vegetables|Bakery|Dairy and eggs|Meat and fish|Pantry|Other", "sections in shop order, other last");
   ok(root.querySelector(".basket .t").textContent.trim() === "In the basket (3)", "ticked items in the basket");
 
@@ -129,6 +131,28 @@ async function run() {
   const r2 = card2.shadowRoot;
   ok(r2.querySelectorAll(".tab").length === 1 && r2.querySelector(".tab").textContent === "Drugstore", "list: shows only that list");
   ok(r2.querySelector(".entry").placeholder.startsWith("Pridajte") && r2.querySelector(".sec").textContent.includes("Dom\u00e1cnos\u0165"), "Slovak texts");
+
+  // narrow card: tabs; the sidebar page on a wide screen: lists in a column
+  ok(!card.classList.contains("wide") && getComputedStyle(root.querySelector(".ltitle")).display === "none", "narrow card: tabs, no list title");
+  const panel = document.createElement("basket-panel");
+  panel.hass = new FakeHass({ latency: 10 });
+  panel.narrow = false;
+  document.getElementById("wide").appendChild(panel);
+  await wait(100);
+  const rp = panel.shadowRoot;
+  ok(panel.classList.contains("wide"), "panel on a wide screen: wide layout");
+  ok(rp.querySelector(".ltitle span").textContent === "Groceries", "list title above the items");
+  ok(getComputedStyle(rp.querySelector(".tabs")).flexDirection === "column", "lists in a column");
+  ok(getComputedStyle(rp.querySelector('[data-act="newlist"] .lbl')).display !== "none", "new list with its label");
+  ok(getComputedStyle(rp.querySelector(".top .icon")).display === "none", "no menu button on a wide screen");
+  rp.querySelector(".ltitle .menu").click();
+  ok(rp.querySelector("dialog.sheet").open && rp.querySelector('dialog.sheet [name="lname"]').value === "Groceries", "list menu from the title");
+  rp.querySelector('[data-act="close"]').click();
+  panel.narrow = true;
+  let toggled = false;
+  window.addEventListener("hass-toggle-menu", () => { toggled = true; }, { once: true });
+  rp.querySelector(".top .icon").click();
+  ok(getComputedStyle(rp.querySelector(".top .icon")).display !== "none" && toggled, "phone: menu button opens the sidebar");
 }
 
 run().catch((e) => ok(false, "error: " + (e.stack || e))).finally(done);

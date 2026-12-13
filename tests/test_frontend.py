@@ -1,11 +1,50 @@
-"""The card files are served by the integration."""
+"""The card and panel files are served; the sidebar page follows the option."""
+
+from typing import Any
+from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.basket.const import CONF_LIST_NAME, CONF_SIDEBAR, DOMAIN
 
 
-async def test_card_files_served(hass: HomeAssistant, entry, hass_client) -> None:
+async def test_frontend_files_served(hass: HomeAssistant, entry, hass_client) -> None:
     client = await hass_client()
-    for name in ("basket-card.js", "basket-ui.js", "basket-i18n.js"):
+    for name in ("basket-card.js", "basket-panel.js", "basket-ui.js", "basket-i18n.js"):
         resp = await client.get(f"/basket_files/{name}")
         assert resp.status == 200, name
         assert "javascript" in resp.headers["Content-Type"]
+
+
+async def _setup_with_frontend(hass: HomeAssistant, options: dict[str, Any]):
+    """Set up Basket as if the frontend were loaded (it cannot be, in tests)."""
+    hass.config.components.add("frontend")
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_LIST_NAME: "Groceries"}, options=options)
+    entry.add_to_hass(hass)
+    with (
+        patch("custom_components.basket.add_extra_js_url") as extra_js,
+        patch("custom_components.basket.async_register_panel") as register,
+        patch("custom_components.basket.async_remove_panel") as remove,
+    ):
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+        await hass.config_entries.async_unload(entry.entry_id)
+    return extra_js, register, remove
+
+
+async def test_sidebar_page_and_card_loaded(hass: HomeAssistant) -> None:
+    extra_js, register, remove = await _setup_with_frontend(hass, {})
+    assert extra_js.call_args.args[1].startswith("/basket_files/basket-card.js?v=")
+    kwargs = register.call_args.kwargs
+    assert kwargs["frontend_url_path"] == "basket"
+    assert kwargs["webcomponent_name"] == "basket-panel"
+    assert kwargs["module_url"].startswith("/basket_files/basket-panel.js?v=")
+    assert kwargs["require_admin"] is False
+    remove.assert_called_once()
+
+
+async def test_no_sidebar_page_when_turned_off(hass: HomeAssistant) -> None:
+    _extra_js, register, _remove = await _setup_with_frontend(hass, {CONF_SIDEBAR: False})
+    register.assert_not_called()

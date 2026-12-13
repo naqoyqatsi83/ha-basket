@@ -15,5 +15,18 @@
     "abort": {
       "single_instance_allowed": "Basket u\u017e je nastaven\u00fd. \u010eal\u0161ie zoznamy pridajte priamo v Baskete."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavenia Basketu",
+        "data": {
+          "sidebar": "Zobrazi\u0165 Basket v bo\u010dnom paneli"
+        },
+        "data_description": {
+          "sidebar": "Str\u00e1nka Basket pre ka\u017ed\u00e9ho pou\u017e\u00edvate\u013ea, ved\u013ea dashboardov. Karta funguje tak \u010di tak."
+        }
+      }
+    }
   }
 }

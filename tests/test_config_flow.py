@@ -40,3 +40,15 @@ async def test_only_one_entry(hass: HomeAssistant, entry) -> None:
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "single_instance_allowed"
+
+
+async def test_options_sidebar(hass: HomeAssistant, entry) -> None:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["data_schema"]({}) == {"sidebar": True}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"sidebar": False}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options == {"sidebar": False}

@@ -29,15 +29,7 @@ class BasketCard extends BasketView {
   }
 
   set hass(hass) {
-    this._hass = hass;
-    this.lang = (hass.locale && hass.locale.language) || hass.language;
-    if (hass.connection !== this._conn) {
-      this._conn = hass.connection;
-      this.setBackend({
-        subscribe: (onEvent) => hass.connection.subscribeMessage(onEvent, { type: "basket/subscribe" }),
-        call: (msg) => this._hass.callWS(msg),
-      });
-    }
+    this.useHass(hass);
   }
 
   getCardSize() {
