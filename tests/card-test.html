@@ -249,6 +249,24 @@ async function run() {
     const del = hass.log.filter((m) => m.type === "basket/item/delete").pop();
     ok(del && del.changed_at > 0 && !root.querySelector(".toast").textContent.includes("extra keys"), "delete sent with its time and accepted");
 
+    // dates: old items show their age, the editor and the list sheet when and who
+    const ageOf = (name) => {
+      const row = [...root.querySelectorAll(".body > .item")].find((r) => r.querySelector(".name").textContent === name);
+      return row && row.querySelector(".age") ? row.querySelector(".age").textContent : "";
+    };
+    ok(ageOf("Coffee beans") === "2 d" && ageOf("Batteries AA") === "1 wk" && ageOf("Bananas") === "", "age shown only on older items");
+    const coffee = g().find((i) => i.name === "Coffee beans");
+    root.querySelector(`[data-edit="${coffee.id}"]`).click();
+    await wait(30);
+    ok(/^Added \d+ \w+ \d\d:\d\d by Sam$/.test(sheet.querySelector(".meta").textContent), "editor: when and by whom it was added");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+    root.querySelector(".menu").click();
+    await wait(30);
+    ok(/^Created \d+ \w+ \d\d:\d\d \u00b7 last change today \d\d:\d\d$/.test(sheet.querySelector(".meta").textContent), "list sheet: created and last change");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
     ok(canvas.hidden, "no snow by default");

@@ -35,6 +35,8 @@ Home Assistant.
 - **Live for everyone:** an item ticked off in the shop leaves the list on the other phones at once.
 - **Ticked items stay in the basket** until you empty it (Basket asks first), so a wrong tap is undone with one
   more tap. Adding an item that is in the basket puts it back on the list.
+- **What is old and who added it:** items from past days show their age (*3 d*, *2 wk*), so leftovers stand
+  out; the item editor says who added it and when.
 - **Snow** for the winter, if you like: `...` > *Snow* on each phone.
 - **Normal Home Assistant to-do lists:** each list is a to-do entity, so the to-do page, voice assistants
   ("add bread to groceries") and automations keep working, and their changes show up in Basket.

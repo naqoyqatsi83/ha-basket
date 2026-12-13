@@ -74,11 +74,19 @@ def _list_info(lst: dict[str, Any], user_id: str | None) -> dict[str, Any]:
         "name": lst["name"],
         "private": lst["private"],
         "mine": lst["owner"] is not None and lst["owner"] == user_id,
+        "created": lst.get("created"),
+        "changed": lst.get("changed") or lst.get("created"),
     }
 
 
 def _item_info(item: dict[str, Any]) -> dict[str, Any]:
-    return {key: item[key] for key in ("id", "name", "quantity", "category", "done", "done_at")}
+    info = {key: item[key] for key in ("id", "name", "quantity", "category", "done", "done_at")}
+    info["added"] = item.get("added")
+    info["added_by"] = item.get("added_by")
+    info["changed"] = (
+        max(item["ts"].values(), default=None) if item.get("ts") else item.get("added")
+    )
+    return info
 
 
 def _snapshot(store: BasketStore, user_id: str | None) -> dict[str, Any]:
@@ -215,6 +223,7 @@ def ws_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
         item_id=msg.get("item_id"),
         changed_at=msg.get("changed_at"),
         user_id=connection.user.id,
+        added_by=connection.user.name,
     )
     connection.send_result(msg["id"], {"item": item and _item_info(item)})
 
