@@ -147,10 +147,13 @@ async def main(path: str, js_file: str) -> None:
             )
             result = res.get("result", {})
             value = result.get("result", {}).get("value")
-            # A script may ask for real mouse clicks: {"clicks": [[x, y], ...], "then": "<js file>"}
-            if isinstance(value, dict) and value.get("clicks"):
-                for x, y in value["clicks"]:
+            # A script may ask for real mouse clicks: {"clicks": [[x, y], ...], "then": "<js>"};
+            # [x, y, ms] holds the button down for ms milliseconds. The next script may ask again.
+            while isinstance(value, dict) and value.get("clicks"):
+                for x, y, *hold in value["clicks"]:
                     for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+                        if kind == "mouseReleased" and hold:
+                            await asyncio.sleep(hold[0] / 1000)
                         await call(
                             "Input.dispatchMouseEvent",
                             type=kind,
@@ -169,6 +172,7 @@ async def main(path: str, js_file: str) -> None:
                     timeout=30000,
                 )
                 result = res.get("result", {})
+                value = result.get("result", {}).get("value")
             if "exceptionDetails" in result:
                 print(
                     "SCRIPT ERROR:",

@@ -708,7 +708,29 @@ export class BasketView extends HTMLElement {
       root.querySelector(sel).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
     }
     input.addEventListener("focus", () => { this._focused = true; this._renderSuggestions(); });
-    input.addEventListener("blur", () => setTimeout(() => { this._focused = false; this._renderSuggestions(); }, 200));
+    // Leaving the field hides the composer, and the page below moves up. While a mouse button is down that
+    // waits until it is released and the click is handled, or the click would land elsewhere and be lost (#6).
+    root.querySelector(".wrap").addEventListener("pointerdown", () => { this._pointerDown = true; }, true);
+    if (!this._pointerUp) {
+      this._pointerUp = () => { this._pointerDown = false; };
+      window.addEventListener("pointerup", this._pointerUp, true);
+      window.addEventListener("pointercancel", this._pointerUp, true);
+    }
+    input.addEventListener("blur", () => {
+      const hide = () => {
+        if (this.shadowRoot.activeElement === input) return; // back in the field
+        this._focused = false;
+        this._renderSuggestions();
+      };
+      if (!this._pointerDown) { setTimeout(hide, 200); return; }
+      const later = () => {
+        window.removeEventListener("pointerup", later, true);
+        window.removeEventListener("pointercancel", later, true);
+        setTimeout(hide); // after the click event
+      };
+      window.addEventListener("pointerup", later, true);
+      window.addEventListener("pointercancel", later, true);
+    });
     input.addEventListener("keydown", (e) => {
       const n = this._suggestions().length;
       if (e.key === "ArrowDown" && n) { this._hi = (this._hi + 1) % n; this._renderSuggestions(); e.preventDefault(); }
