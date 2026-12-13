@@ -8,7 +8,9 @@ Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop
 screenshots; all checks green). The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged
 for testing from HACS (custom repository, no release yet). `.github/workflows/validate.yml` runs HACS validation
 and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
-then step 5 (release, only with the owner's OK).
+then step 5: v0.1.0 is prepared (manifest
+version, CHANGELOG section, absolute README images); the tag `v0.1.0` and the GitHub release wait for the
+owner's OK (`gh release create v0.1.0 --target main`, notes from the CHANGELOG section).
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -113,8 +115,8 @@ or design.
 - **Redraws:** parts of the view are redrawn only when their HTML changed (`setHtml`); a redraw under a mouse
   press loses the click (#6). Changes that need a connection are shown at once (`_inflight`).
 - **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);
-  `tests/card-test.html` uses it; `demo/make-screens.sh` rebuilds `docs/*.png`. README images are relative links
-  for now; at the first release switch them to absolute `raw/main` links (HACS shows the README inside HA).
+  `tests/card-test.html` uses it; `demo/make-screens.sh` rebuilds `docs/*.png`. README images are absolute `raw/main`
+  links (HACS shows the README inside HA).
 - Plain JavaScript, no build step if at all possible (like the owner's other cards); if a dependency is needed
   (the websocket library), vendor a pinned copy with its license, never load code from a CDN at runtime.
 

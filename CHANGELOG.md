@@ -5,6 +5,10 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
+The first release.
+
 ### Added
 
 - Integration skeleton: config flow (names the first list), storage of lists, items and the item memory, one
@@ -97,3 +101,5 @@ All notable changes to this project are documented here, in the form of
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/naqoyqatsi83/ha-basket/releases/tag/v0.1.0

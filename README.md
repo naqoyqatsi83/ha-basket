@@ -13,7 +13,7 @@ A shopping list for Home Assistant: several lists, items grouped in the order of
 you bought before, live on every phone in the household. No ads, no subscription, no cloud: the lists live in your
 Home Assistant.
 
-![Basket: a list grouped by shop sections, suggestions while typing, and the Slovak dark view](docs/screens.png)
+![Basket: a list grouped by shop sections, suggestions while typing, and the Slovak dark view](https://raw.githubusercontent.com/naqoyqatsi83/ha-basket/main/docs/screens.png)
 
 > Status: **work in progress, not released.** The integration, the sidebar page, the dashboard card and the shop
 > app that works offline work; more is on the *roadmap*.
@@ -51,11 +51,11 @@ Home Assistant.
   Chinese (simplified), Dutch, French, German, Italian, Polish, Portuguese, Slovak, Spanish and Ukrainian.
   Light and dark themes.
 
-![The Basket page in the sidebar on a desktop screen: lists on the left, the list grouped by section](docs/panel.png)
+![The Basket page in the sidebar on a desktop screen: lists on the left, the list grouped by section](https://raw.githubusercontent.com/naqoyqatsi83/ha-basket/main/docs/panel.png)
 
 | adding: section and quantity | edit an item | sections in shop order |
 |---|---|---|
-| ![Adding an item: section chips and the quantity with - + and a unit](docs/add.png) | ![Editing an item: name, quantity, section](docs/edit.png) | ![Sections with up and down buttons](docs/sections.png) |
+| ![Adding an item: section chips and the quantity with - + and a unit](https://raw.githubusercontent.com/naqoyqatsi83/ha-basket/main/docs/add.png) | ![Editing an item: name, quantity, section](https://raw.githubusercontent.com/naqoyqatsi83/ha-basket/main/docs/edit.png) | ![Sections with up and down buttons](https://raw.githubusercontent.com/naqoyqatsi83/ha-basket/main/docs/sections.png) |
 
 ## install
 
