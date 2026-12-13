@@ -52,6 +52,8 @@ All notable changes to this project are documented here, in the form of
 
 ### Fixed
 
+- A click on the page was sometimes lost while the add field had the focus: the sections under the field hid
+  while the mouse button was still down, so the page moved under the pointer (#6).
 - Emptying the basket and *Delete* in the item editor failed with an error: the delete command refused the
   change time the UI sends with every item change (#3). The demo's fake Home Assistant now refuses unknown fields
   like the integration, and a test keeps both lists of fields equal.

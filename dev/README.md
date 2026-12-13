@@ -14,6 +14,7 @@ real clicks and focus, the card on a dashboard. For those, run a throwaway Home 
    add Basket by the config flow API.
 4. `HA_TOKENS=tokens.json python dev/ha-drive.py /basket check.js`. The script runs `check.js` in the page with
    `deep(selector)` (finds through shadow roots) and `wait(ms)`; returning `{clicks: [[x, y]], then: "next.js"}`
-   sends real mouse clicks and runs the next script. Console errors are printed; a screenshot goes to `OUT`.
+   sends real mouse clicks (`[x, y, ms]` holds the button down) and runs the next script, which may ask again.
+   Console errors are printed; a screenshot goes to `OUT`.
 
 Changing the HTTP port makes Home Assistant ask once to confirm it: a dialog over everything until confirmed.

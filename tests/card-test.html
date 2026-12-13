@@ -68,6 +68,16 @@ async function run() {
   input.blur();
   await wait(250);
   ok(composer.hidden, "composer closes when the empty field loses the focus");
+  // a long mouse press elsewhere: the page must not move under the pointer before the click (#6)
+  input.focus();
+  await wait(20);
+  root.querySelector(".body .item").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
+  input.blur();
+  await wait(400);
+  ok(!composer.hidden, "composer stays while the mouse button is down");
+  window.dispatchEvent(new PointerEvent("pointerup"));
+  await wait(30);
+  ok(composer.hidden, "and closes after the click");
   type("Mozzarella 3");
   ok(!composer.hidden && composer.querySelector(".chip.on").textContent === "Dairy and eggs", "composer: section from the memory");
   ok(composer.querySelector(".qn").textContent === "3" && composer.querySelector(".unit.on").textContent === "pcs", "composer: quantity from the text");
