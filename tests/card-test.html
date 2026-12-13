@@ -147,6 +147,23 @@ async function run() {
   await wait(100);
   ok(hass.data.categories[0].id === "bakery", "order saved");
 
+  {
+    // the shop app link: from the list menu, with a QR code
+    const sheet = root.querySelector("dialog.sheet");
+    root.querySelector('[data-act="close"]').click();
+    await wait(30);
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="app"]').click();
+    await wait(30);
+    const link = sheet.querySelector("a.btn.main");
+    ok(sheet.querySelector(".qr svg path") && link.href === "https://home.example.org/basket-app/" && link.target === "_blank", "shop app: external address with QR and Open");
+    ok(getComputedStyle(sheet.querySelector(".qr svg path")).stroke === "none", "shop app: QR squares without the icons' stroke");
+    ok(sheet.querySelectorAll("[data-apppick]").length === 2, "shop app: external and this address to choose");
+    sheet.querySelector('[data-apppick="1"]').click();
+    await wait(30);
+    ok(/\/basket-app\/$/.test(sheet.querySelector("a.btn.main").href) && !sheet.querySelector("a.btn.main").href.startsWith("https://home.example.org"), "shop app: this address picked");
+  }
   // typed text in a sheet survives a re-render
   root.querySelector('[data-act="close"]').click();
   root.querySelector(".body > .item [data-edit]").click();

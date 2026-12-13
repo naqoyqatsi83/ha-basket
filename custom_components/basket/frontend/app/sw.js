@@ -12,6 +12,7 @@ const FILES = [
   `../basket_files/app/basket-app.js?v=${VERSION}`,
   `../basket_files/basket-ui.js?v=${VERSION}`,
   `../basket_files/basket-i18n.js?v=${VERSION}`,
+  `../basket_files/basket-qr.js?v=${VERSION}`,
   `../basket_files/app/icon-192.png?v=${VERSION}`,
   `../basket_files/app/icon-512.png?v=${VERSION}`,
 ];

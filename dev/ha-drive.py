@@ -101,6 +101,16 @@ async def main(path: str, js_file: str) -> None:
                 await ws.send_json({"id": i, "method": method, "params": params})
                 return await fut
 
+            # A fresh access token from the stored refresh token (they last 30 minutes).
+            async with http.post(
+                f"{BASE}/auth/token",
+                data={
+                    "grant_type": "refresh_token",
+                    "refresh_token": TOKENS["refresh_token"],
+                    "client_id": f"{BASE}/",
+                },
+            ) as r:
+                TOKENS["access_token"] = (await r.json())["access_token"]
             await call("Runtime.enable")
             await call("Page.enable")
             await call("Page.navigate", url=f"{BASE}/onboarding.html")

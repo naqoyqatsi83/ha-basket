@@ -52,6 +52,7 @@ export class FakeHass {
   constructor({ language = "en", latency = 60, data = demoData() } = {}) {
     this.language = language;
     this.locale = { language };
+    this.config = { external_url: "https://home.example.org" };
     this.latency = latency;
     this.data = data;
     this.subs = new Set();

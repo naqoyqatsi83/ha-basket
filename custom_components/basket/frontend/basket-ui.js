@@ -15,6 +15,7 @@
 // The texts come with the same ?v= as this file, so a browser never mixes an
 // old cached file with a new one after an update.
 const { translate } = await import(`./basket-i18n.js${new URL(import.meta.url).search}`);
+const { qrSvg } = await import(`./basket-qr.js${new URL(import.meta.url).search}`);
 
 const css = `
 :host { display: block; --b-accent: var(--basket-accent, #2f8a5f); --b-on-accent: #fff;
@@ -132,6 +133,11 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.4); }
 .sheet .chips { padding: 0; margin-bottom: 14px; }
 .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
 .btn { padding: 10px 18px; border-radius: 20px; font-weight: 500; }
+a.btn { text-decoration: none; display: inline-block; }
+.qr { width: min(220px, 60vw); margin: 4px auto 10px; padding: 8px; background: #fff; border-radius: 12px; }
+.qr svg { display: block; width: 100%; height: auto; stroke: none; }
+.appurl { font-size: 13px; text-align: center; word-break: break-all; user-select: all; margin: 0 0 14px;
+  color: var(--secondary-text-color, #6b6c75); }
 .btn.main { background: var(--b-accent); color: var(--b-on-accent); }
 .btn.warn { color: var(--error-color, #c62828); margin-right: auto; }
 .cat { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--divider-color, #ececf0); }
@@ -158,6 +164,7 @@ const ICON = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   sections: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
 
@@ -808,6 +815,22 @@ export class BasketView extends HTMLElement {
     box.innerHTML = text ? `<i></i><span>${esc(text)}</span>` : "";
   }
 
+  /** Show the link to the shop app (not in the shop app itself). */
+  get showAppLink() { return true; }
+
+  /** Where the shop app is: Home Assistant's external address (works at home and away), and this one. */
+  _appUrls() {
+    const urls = [];
+    const ext = this._hass && this._hass.config && this._hass.config.external_url;
+    if (ext) {
+      try { urls.push({ key: "app_away", url: new URL("basket-app/", ext.replace(/\/*$/, "/")).href }); } catch (e) { /* not a URL */ }
+    }
+    // this file is <Home Assistant>/basket_files/basket-ui.js
+    const here = new URL("../basket-app/", import.meta.url).href;
+    if (!urls.some((u) => u.url === here)) urls.push({ key: urls.length ? "app_here" : "app_this", url: here });
+    return urls;
+  }
+
   _renderList(state, list) {
     const items = state.items[list.id] || [];
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
@@ -862,8 +885,16 @@ export class BasketView extends HTMLElement {
       inner = head(list.name)
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" value="${esc(list.name)}" maxlength="100"></label>`
         + (list.mine ? `<label class="check"><input type="checkbox" name="private" ${list.private ? "checked" : ""}>${t("private")}</label><p class="note">${t("private_note")}</p>` : "")
-        + `<button class="chip" data-act="cats" style="margin-bottom:14px">${icon("sections")}${t("sections")}</button>`
+        + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`
+        + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "") + `</div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
+    } else if (sh.kind === "app") {
+      const urls = this._appUrls(), pick = urls[Math.min(sh.pick || 0, urls.length - 1)];
+      inner = head(this.t("shop_app")) + `<p class="note">${t("shop_app_text")}</p>`
+        + (urls.length > 1 ? `<div class="chips">${urls.map((u, n) => `<button class="chip ${u === pick ? "on" : ""}" data-apppick="${n}">${t(u.key)}</button>`).join("")}</div>` : "")
+        + `<div class="qr">${qrSvg(pick.url, { label: esc(pick.url) })}</div><p class="appurl">${esc(pick.url)}</p>`
+        + `<p class="note">${t("shop_app_install")}</p>`
+        + `<div class="row"><button class="btn" data-act="close">${t("close")}</button><a class="btn main" href="${esc(pick.url)}" target="_blank" rel="noopener">${t("open")}</a></div>`;
     } else if (sh.kind === "new") {
       inner = head(this.t("new_list"))
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" maxlength="100"></label>`
@@ -919,6 +950,7 @@ export class BasketView extends HTMLElement {
       [order[n], order[m]] = [order[m], order[n]];
       this._send({ type: "basket/category/order", order }); return;
     }
+    if (d.apppick !== undefined) { this._sheet.pick = +d.apppick; this._render(); return; }
     if (d.catdel) { this._send({ type: "basket/category/delete", category_id: d.catdel }); return; }
     switch (d.act) {
       case "close": this._sheet = null; this._render(); return;
@@ -926,6 +958,7 @@ export class BasketView extends HTMLElement {
       case "clear": if (list) this._send({ type: "basket/item/delete", list_id: list.id, item_ids: state.items[list.id].filter((i) => i.done).map((i) => i.id) }); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
+      case "app": this._sheet = { kind: "app", pick: 0 }; this._render(); return;
       case "saveitem": {
         const item = state.items[list.id].find((i) => i.id === this._sheet.id);
         const name = String(this._val("name") || "").trim(), quantity = this._sheetQuantity();
