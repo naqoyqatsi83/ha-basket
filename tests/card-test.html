@@ -55,6 +55,19 @@ async function run() {
   const type = (text) => { input.value = text; input.dispatchEvent(new Event("input")); };
   const composer = root.querySelector(".composer");
   ok(composer.hidden, "no composer while the field is empty");
+  // + on an empty field starts a new item: focus, section and quantity rows
+  root.querySelector(".add").requestSubmit();
+  await wait(20);
+  ok(root.activeElement === input && !composer.hidden && composer.querySelector(".chip.on").textContent === "Other", "+ on an empty field: field focused, composer open");
+  composer.querySelector('[data-dcat="frozen"]').click();
+  type("Pizza");
+  ok(composer.querySelector(".chip.on").textContent === "Frozen", "section picked before typing is kept");
+  root.querySelector(".add").requestSubmit();
+  await wait(100);
+  ok(hass.data.items.groceries.some((i) => i.name === "Pizza" && i.category === "frozen"), "added with the section picked first");
+  input.blur();
+  await wait(250);
+  ok(composer.hidden, "composer closes when the empty field loses the focus");
   type("Mozzarella 3");
   ok(!composer.hidden && composer.querySelector(".chip.on").textContent === "Dairy and eggs", "composer: section from the memory");
   ok(composer.querySelector(".qn").textContent === "3" && composer.querySelector(".unit.on").textContent === "pcs", "composer: quantity from the text");
@@ -181,6 +194,14 @@ async function run() {
 
   // narrow card: tabs; the sidebar page on a wide screen: lists in a column
   ok(!card.classList.contains("wide") && getComputedStyle(root.querySelector(".ltitle")).display === "none", "narrow card: tabs, no list title");
+  // set before the element is defined, as Home Assistant may do
+  const early = document.createElement("basket-early");
+  early.hass = new FakeHass({ latency: 10 });
+  document.getElementById("box").appendChild(early);
+  customElements.define("basket-early", class extends customElements.get("basket-panel") {});
+  await wait(80);
+  ok(early.shadowRoot && early.shadowRoot.querySelectorAll(".body .item").length > 0, "hass set before the element was defined still works");
+  early.remove();
   const panel = document.createElement("basket-panel");
   panel.hass = new FakeHass({ latency: 10 });
   panel.narrow = false;

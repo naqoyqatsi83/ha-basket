@@ -70,6 +70,11 @@ or design.
   (`catSet`, `qtySet`). Suggestions are inline and fill the composer; "often bought" chips still add at once.
   Quantity stays free text in the store (`2 pcs`, `0.5 kg`, or anything such as `6x 1.5 l`); the UI translates
   `pcs`. Buttons under the field keep the focus in it (mousedown preventDefault), so the phone keyboard stays.
+- **Frontend loading:** `basket-card.js` and `basket-panel.js` import `basket-ui.js` (and it `basket-i18n.js`)
+  with their own `?v=` by dynamic import (top-level await), so caches cannot mix versions. Because the module then
+  finishes later, Home Assistant may create `basket-panel` and set `hass` before the element is defined;
+  `connectedCallback` re-applies such own properties (`hass`, `narrow`, `panel`). Found in a real HA, not in the
+  fake: test UI changes in a real HA too (`dev/README.md`, `dev/ha-drive.py`).
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
   renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).

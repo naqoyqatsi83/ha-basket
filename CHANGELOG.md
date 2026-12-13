@@ -28,6 +28,13 @@ All notable changes to this project are documented here, in the form of
   On wide screens (the page or a big card) the lists are a column on the left.
 - Demo page with made-up data and a fake hass, card tests in headless Chromium, README with screenshots.
 
+### Fixed
+
+- `+` next to an empty field did nothing; it now starts a new item: the cursor goes into the field and the section
+  and quantity rows open (#1). The section and quantity rows show whenever the field has the focus.
+- All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
+  file with a new one after an update.
+
 ### Changed
 
 - Repository set up: README with the design, CLAUDE.md with requirements and plan.
