@@ -5,8 +5,9 @@ lists as to-do entities and stores the extra data, a PWA (the shop app) and a da
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
 Status (2026-12-13): steps 1 and 2 done (integration, card, demo, README with screenshots; all checks green).
-Next: step 3, the PWA. The owner will test from HACS (private repo as custom repository) once `main` has a
-version: ask before merging to `main`.
+The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged for testing from HACS (custom
+repository, no release yet). `.github/workflows/validate.yml` runs HACS validation and hassfest; brand icon in
+`custom_components/basket/brand/` (source `docs/icon.svg`). Next: step 3, the PWA.
 
 ## requirements (from the owner, 2026-12-13)
 
