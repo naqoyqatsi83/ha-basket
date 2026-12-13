@@ -267,11 +267,44 @@ class BasketStore:
         self._notify("categories")
 
     @callback
-    def forget(self, name: str) -> None:
-        """Remove an item name from the memory (from the suggestions)."""
+    def forget(self, name: str) -> str | None:
+        """Remove an item name from the memory (from the suggestions).
+
+        Returns its picture id, for the caller to delete the file.
+        """
         key = memory_key(name)
-        if self.data["memory"].pop(key, None) is not None:
+        if (entry := self.data["memory"].pop(key, None)) is not None:
             self._notify("memory", key)
+            return entry.get("image")
+        return None
+
+    @callback
+    def set_image(self, name: str, image_id: str | None) -> str | None:
+        """Put a picture on an item name (None removes it). Returns the old picture id."""
+        name = _clean_name(name)
+        key = memory_key(name)
+        entry = self.data["memory"].get(key)
+        if entry is None:
+            if image_id is None:
+                return None
+            entry = self.data["memory"][key] = {
+                "name": name,
+                "quantity": "",
+                "count": 0,
+                "last_bought": None,
+            }
+        old = entry.get("image")
+        if image_id is None:
+            entry.pop("image", None)
+        else:
+            entry["image"] = image_id
+        self._notify("memory", key)
+        return old
+
+    @property
+    def images(self) -> set[str]:
+        """The picture ids in use."""
+        return {e["image"] for e in self.data["memory"].values() if e.get("image")}
 
     # items
 

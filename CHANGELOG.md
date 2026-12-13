@@ -41,6 +41,11 @@ All notable changes to this project are documented here, in the form of
   list of someone else keeps its place.
 - *A to Z* in the list menu: items within each section in alphabetical order, set per list for everyone
   (`basket/list/update` with `sort`: `added` or `name`). Off by default: items keep the order they were added.
+- Pictures of items (#5): added in the item editor (camera or gallery), made smaller on the phone (1024 px,
+  JPEG), shown small on the row and large on a tap. A picture belongs to the item name (the memory), so it comes
+  back with the item. Stored in `.storage/basket_images/`, served to logged-in users only
+  (`POST /api/basket/image?name=...`, `GET /api/basket/image/<id>`, websocket `basket/image/delete`); deleted
+  with the memory entry. The shop app keeps the pictures of the items on its lists, for the shop without signal.
 - The basket (ticked items) is open by default; closing it is remembered on the device.
 - Emptying the basket asks first: *Empty the basket? 3 ticked items leave the list.*
 - *Snow* in the list menu: snowflakes (mostly small ones) fall over Basket. Off by default, remembered on the device; still flakes when

@@ -11,7 +11,8 @@ basket/subscribe sends events:
   {"removed": list_id}                         a list is gone or now hidden
   {"categories": [...]}                        categories or their order
   {"order": [list ids]}                        the order of the lists
-  {"memory": {key: entry or null}}             one remembered item name
+  {"memory": {key: entry or null}}             one remembered item name (its
+                                               picture id in "image", see images.py)
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
+from . import images
 from .const import DOMAIN
 from .store import SORTS, BasketError, BasketStore
 
@@ -49,6 +51,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_category_order,
         ws_list_order,
         ws_forget,
+        ws_image_delete,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -357,6 +360,20 @@ def ws_category_order(
 )
 @_handle_errors
 def ws_forget(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
-    """Remove a name from the suggestions."""
-    _store(hass).forget(msg["name"])
+    """Remove a name from the suggestions (and its picture)."""
+    image_id = _store(hass).forget(msg["name"])
+    hass.async_create_task(images.async_delete(hass, image_id))
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/image/delete", vol.Required("name"): _ITEM_NAME}
+)
+@_handle_errors
+def ws_image_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Remove the picture of an item name (pictures are added by HTTP, see images.py)."""
+    image_id = _store(hass).set_image(msg["name"], None)
+    hass.async_create_task(images.async_delete(hass, image_id))
     connection.send_result(msg["id"])

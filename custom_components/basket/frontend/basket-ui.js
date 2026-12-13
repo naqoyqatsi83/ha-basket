@@ -122,6 +122,16 @@ input.qn:focus { border-color: var(--b-accent); }
 .item .qty { color: var(--secondary-text-color, #6b6c75); font-size: 14px; white-space: nowrap; }
 .item.done .name { text-decoration: line-through; color: var(--secondary-text-color, #6b6c75); }
 .item .edit { opacity: .55; }
+.thumb { width: 34px; height: 34px; flex: none; border-radius: 8px; overflow: hidden; background: var(--b-soft);
+  display: grid; place-items: center; padding: 0; }
+.thumb img, .picrow img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb svg { width: 18px; height: 18px; opacity: .6; }
+.picrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
+.picrow .pic { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--b-soft); flex: none; }
+.picrow label.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--b-soft); cursor: pointer; }
+.picrow label.btn svg { width: 18px; height: 18px; }
+.picbig { display: grid; place-items: center; min-height: 200px; width: 100%; cursor: zoom-out; }
+.picbig img { max-width: 100%; max-height: 70vh; border-radius: 12px; display: block; }
 .item.pending .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--b-accent); margin-left: 6px; vertical-align: middle; }
 .empty { padding: 28px 16px; text-align: center; color: var(--secondary-text-color, #6b6c75); }
 .basket { border-top: 1px solid var(--divider-color, #e3e3e8); margin-top: 6px; }
@@ -180,6 +190,8 @@ const ICON = {
   sections: '<path d="M4 6h16M4 12h10M4 18h13"/>',
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
   updown: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/>',
+  camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   az: '<path d="M3 10l3-7 3 7M4.3 7h3.4M3 14h6l-6 7h6M17 4v16M13 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
 };
@@ -290,6 +302,11 @@ export function applyOp(state, op) {
     case "basket/item/delete":
       if (items) state.items[op.list_id] = items.filter((i) => !op.item_ids.includes(i.id));
       break;
+    case "basket/image/delete": {
+      const entry = state.memory[memoryKey(op.name)];
+      if (entry) delete entry.image;
+      break;
+    }
     case "basket/list/update": {
       const lst = state.lists.find((l) => l.id === op.list_id);
       if (lst) for (const f of ["name", "private", "sort"]) if (f in op) lst[f] = op[f];
@@ -307,6 +324,21 @@ export function applyOp(state, op) {
     }
   }
   return state;
+}
+
+/** A picture made at most max pixels wide and high, as JPEG (small enough for mobile data). */
+export async function shrinkImage(file, max = 1024) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bmp.width * k));
+  canvas.height = Math.max(1, Math.round(bmp.height * k));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; // a transparent PNG gets white, not black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  if (bmp.close) bmp.close();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/jpeg", 0.82));
 }
 
 const PALETTE = ["#3fae5a", "#d08a2c", "#4a7bd0", "#c4473f", "#3aa6b9", "#8a5cc7", "#c9a227", "#6b8e23", "#d0609b", "#7d8590"];
@@ -398,6 +430,7 @@ export class BasketView extends HTMLElement {
         subscribe: (onEvent) => hass.connection.subscribeMessage(onEvent, { type: "basket/subscribe" }),
         // home-assistant-js-websocket rejects with 3 (ERR_CONNECTION_LOST) when the connection is gone.
         call: (msg) => this._hass.callWS(msg).catch((err) => { throw err === 3 ? { offline: true } : err; }),
+        fetch: (path, init) => this._hass.fetchWithAuth(path, init),
       });
     }
     this._setOffline(hass.connected === false);
@@ -576,6 +609,7 @@ export class BasketView extends HTMLElement {
   _setOffline(offline) {
     if (offline === !!this._offline) return;
     this._offline = offline;
+    if (!offline && this._images) for (const [id, v] of this._images) if (v === false) this._images.delete(id);
     this._render();
   }
 
@@ -775,6 +809,12 @@ export class BasketView extends HTMLElement {
       field.value = "";
     });
     root.addEventListener("change", (e) => {
+      if (e.target.dataset && e.target.dataset.picfile !== undefined) {
+        const file = e.target.files && e.target.files[0], state = this._state(), list = state && this._currentList(state);
+        const item = list && this._sheet && (state.items[list.id] || []).find((i) => i.id === this._sheet.id);
+        if (file && item) this._uploadPicture(file, item.name);
+        return;
+      }
       const id = e.target.dataset && e.target.dataset.catname, name = e.target.value.trim();
       if (id && name) this._send({ type: "basket/category/add", name, category_id: id });
     });
@@ -1036,13 +1076,79 @@ export class BasketView extends HTMLElement {
     return urls;
   }
 
+  // --- pictures (they belong to the item name in the memory) ---
+
+  _imageId(state, item) { return ((state.memory || {})[memoryKey(item.name)] || {}).image || null; }
+
+  /** A picture's address to show, or null while it loads (the view is drawn again when it is there). */
+  _imageSrc(id) {
+    const images = this._images || (this._images = new Map());
+    const v = images.get(id);
+    if (v) return v;
+    if (v === undefined && this._backend) {
+      images.set(id, null);
+      this.loadImage(id)
+        .then((blob) => { images.set(id, URL.createObjectURL(blob)); this._render(); })
+        .catch(() => images.set(id, false)); // tried again when the connection is back
+    }
+    return null;
+  }
+
+  /** The picture file: from Home Assistant (the shop app keeps them, see basket-app.js). */
+  async loadImage(id) {
+    const res = await this._backend.fetch(`/api/basket/image/${id}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.blob();
+  }
+
+  _thumb(state, item) {
+    const id = this._imageId(state, item);
+    if (!id) return "";
+    const src = this._imageSrc(id);
+    return `<button class="thumb" data-pic="${esc(item.id)}" title="${esc(this.t("picture"))}">${src ? `<img src="${esc(src)}" alt="">` : icon("image")}</button>`;
+  }
+
+  _sheetPicture(state, item, sh) {
+    const t = (k) => esc(this.t(k)), id = this._imageId(state, item), src = id && this._imageSrc(id);
+    return `<div class="field"><span>${t("picture")}</span></div><div class="picrow">`
+      + (id ? `<div class="pic">${src ? `<img src="${esc(src)}" alt="">` : ""}</div>` : "")
+      + (sh.uploading ? `<span class="note">${t("uploading")}</span>`
+        : `<label class="btn">${icon("camera")}${t(id ? "picture_change" : "picture_add")}<input type="file" accept="image/*" data-picfile hidden></label>`
+          + (id ? `<button class="btn" data-act="picdel">${t("picture_remove")}</button>` : ""))
+      + `</div>`;
+  }
+
+  shrinkImage(file) { return shrinkImage(file); }
+
+  /** Make the picture small on the phone, then send it. */
+  async _uploadPicture(file, name) {
+    if (this._offline) { this._toast(this.t("needs_connection")); return; }
+    const sh = this._sheet;
+    if (sh) sh.uploading = true;
+    this._render();
+    try {
+      let blob;
+      try { blob = await this.shrinkImage(file); } catch (e) { throw new Error(this.t("picture_bad")); }
+      const res = await this._backend.fetch(`/api/basket/image?name=${encodeURIComponent(name)}`,
+        { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { image } = await res.json();
+      // Shown at once; the server's memory event brings the id to everyone.
+      (this._images || (this._images = new Map())).set(image, URL.createObjectURL(blob));
+    } catch (err) {
+      this._toast(this.t("not_saved", { msg: (err && err.message) || err }));
+    }
+    if (sh) sh.uploading = false;
+    this._render();
+  }
+
   _renderList(state, list) {
     const items = state.items[list.id] || [];
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
     const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""}">
       <button class="tick" data-tick="${esc(i.id)}" aria-label="${esc(this.t(i.done ? "untick" : "tick"))}">${icon("check")}</button>
       <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span>${!i.done && this._age(i.added) ? `<span class="age" title="${esc(this._when(i.added))}">${esc(this._age(i.added))}</span>` : ""}</button>
-      <button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
+      ${this._thumb(state, i)}<button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
     const cats = state.categories, known = new Set(cats.map((c) => c.id));
@@ -1081,7 +1187,14 @@ export class BasketView extends HTMLElement {
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
         + state.categories.map((c, n) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
+        + this._sheetPicture(state, item, sh)
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
+    } else if (sh.kind === "pic") {
+      const item = list && (state.items[list.id] || []).find((i) => i.id === sh.id);
+      const id = item && this._imageId(state, item);
+      if (!id) { this._sheet = null; return ""; }
+      const src = this._imageSrc(id);
+      inner = head(item.name) + `<button class="picbig" data-act="close">${src ? `<img src="${esc(src)}" alt="${esc(item.name)}">` : esc(this.t("loading"))}</button>`;
     } else if (sh.kind === "lists") {
       const lists = state.lists;
       inner = head(this.t("list_order"))
@@ -1164,6 +1277,7 @@ export class BasketView extends HTMLElement {
     if (d.qstep || d.unit) { this._qtyClick(el, d); return; }
     if (d.tick && list) { const i = state.items[list.id].find((x) => x.id === d.tick); if (i) this._tick(i, list); return; }
     if (d.edit) { this._sheet = { kind: "item", id: d.edit }; this._render(); return; }
+    if (d.pic) { this._sheet = { kind: "pic", id: d.pic }; this._render(); return; }
     if (d.pick !== undefined) {
       Object.assign(this._sheet, { name: this._val("name"), qnum: this._val("qnum"), category: d.pick || null });
       this._render(); return;
@@ -1193,6 +1307,11 @@ export class BasketView extends HTMLElement {
         return;
       }
       case "sortaz": if (list) this._send({ type: "basket/list/update", list_id: list.id, sort: list.sort === "name" ? "added" : "name" }); return;
+      case "picdel": {
+        const item = list && (state.items[list.id] || []).find((i) => i.id === this._sheet.id);
+        if (item) this._send({ type: "basket/image/delete", name: item.name });
+        return;
+      }
       case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;

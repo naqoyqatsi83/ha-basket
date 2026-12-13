@@ -14,7 +14,7 @@
 // under a sub-path works too.
 
 const V = new URL(import.meta.url).search;
-const { BasketView } = await import(`../basket-ui.js${V}`);
+const { BasketView, memoryKey } = await import(`../basket-ui.js${V}`);
 const { translate } = await import(`../basket-i18n.js${V}`);
 
 const APP_URL = new URL("./", location.href); // .../basket-app/
@@ -22,6 +22,7 @@ const HA_URL = new URL("../", APP_URL); // Home Assistant itself
 const CLIENT_ID = APP_URL.href;
 const REDIRECT_URI = `${APP_URL.href}?auth_callback=1`;
 const TOKENS_KEY = "basket-app:tokens";
+const IMAGE_CACHE = "basket-images";
 
 /** Tokens: kept in localStorage, renewed shortly before they expire. */
 export class Auth {
@@ -295,11 +296,56 @@ class BasketApp extends BasketView {
     this.setBackend({
       subscribe: (onEvent) => Promise.resolve(this._socket.subscribe({ type: "basket/subscribe" }, onEvent)),
       call: (msg) => this._socket.call(msg),
+      fetch: async (path, init = {}) => {
+        const token = await this.auth.accessToken();
+        return fetch(new URL(path.replace(/^\//, ""), HA_URL),
+          { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
+      },
     });
     super.connectedCallback();
     this._socket.start();
     // Ask the browser to keep the stored lists even when space is short.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  /** Pictures are kept on the phone (they never change under their id), so they show in the shop offline. */
+  async loadImage(id) {
+    const key = new URL(`api/basket/image/${id}`, HA_URL).href;
+    const cache = await this._imageCache();
+    const hit = cache && await cache.match(key);
+    if (hit) return hit.blob();
+    const blob = await super.loadImage(id);
+    if (cache) await cache.put(key, new Response(blob, { headers: { "Content-Type": blob.type } }));
+    return blob;
+  }
+
+  /** The phone's store of pictures (null where the browser has none, e.g. without https). */
+  async _imageCache() { return globalThis.caches ? caches.open(IMAGE_CACHE) : null; }
+
+  _onEvent(ev) {
+    super._onEvent(ev);
+    if (ev.lists || ev.memory) this._keepImages();
+  }
+
+  /** Fetch the pictures of the items on the lists now, while there is a connection; drop the unused ones. */
+  async _keepImages() {
+    if (!this._server) return;
+    const memory = this._server.memory, used = new Set(Object.values(memory).map((e) => e && e.image).filter(Boolean));
+    const wanted = new Set();
+    for (const items of Object.values(this._server.items)) {
+      for (const i of items) {
+        const entry = memory[memoryKey(i.name)];
+        if (!i.done && entry && entry.image) wanted.add(entry.image);
+      }
+    }
+    try {
+      const cache = await this._imageCache();
+      if (!cache) return;
+      for (const req of await cache.keys()) {
+        if (!used.has(req.url.split("/").pop())) await cache.delete(req);
+      }
+      for (const id of wanted) this._imageSrc(id); // loads into the cache and shows it
+    } catch (e) { /* no cache: pictures need a connection */ }
   }
 
   _onSocket(state) {
@@ -337,6 +383,7 @@ class BasketApp extends BasketView {
     if (!confirm(ask)) return;
     this.auth.logout();
     localStorage.removeItem(this.persistKey);
+    if (globalThis.caches) caches.delete(IMAGE_CACHE);
     this._server = null;
     this._pending = [];
     this._showLogin();

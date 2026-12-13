@@ -32,6 +32,7 @@ export function demoData() {
     ["Shampoo", "", "personal", 3, 50], ["Orange juice", "1 l", "drinks", 10, 5], ["Milk chocolate", "", "pantry", 7, 12],
     ["Ice cream", "", "frozen", 5, 14], ["Salmon", "", "meat", 4, 18], ["Cucumber", "", "produce", 12, 4],
   ].forEach((e) => remember(...e));
+  memory["coffee beans"].image = "demo-coffee.svg"; // a picture, see DEMO_IMAGES
   const lists = [
     { id: "groceries", name: "Groceries", private: false, mine: false, created: now - 40 * DAY, changed: now - 3600000 },
     { id: "drugstore", name: "Drugstore", private: false, mine: true, created: now - 12 * DAY, changed: now - 5 * DAY },
@@ -66,6 +67,15 @@ export const FIELDS = {
   "basket/list/order": ["order"],
   "basket/list/update": ["list_id", "name", "private", "sort"],
   "basket/memory/forget": ["name"],
+  "basket/image/delete": ["name"],
+};
+
+// A made-up picture for the demo: a bag of coffee beans.
+const DEMO_IMAGES = {
+  "demo-coffee.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f3ead8"/>
+    <path d="M55 40h90l10 140H45z" fill="#6b3f22"/><path d="M55 40h90l-4 18H59z" fill="#4e2c16"/>
+    <rect x="70" y="85" width="60" height="44" rx="6" fill="#f3ead8"/>
+    <ellipse cx="100" cy="107" rx="14" ry="19" fill="#6b3f22"/><path d="M100 90c-6 10 6 24 0 34" stroke="#f3ead8" stroke-width="3" fill="none"/></svg>`,
 };
 
 export class FakeHass {
@@ -77,6 +87,8 @@ export class FakeHass {
     this.data = data;
     this.subs = new Set();
     this.log = [];
+    this.images = new Map(Object.entries(DEMO_IMAGES).map(([id, svg]) => [id, new Blob([svg], { type: "image/svg+xml" })]));
+    this.imageCount = 0;
     const self = this;
     this.connection = {
       subscribeMessage(cb, msg) {
@@ -105,6 +117,29 @@ export class FakeHass {
     if (item.category) m.category = item.category;
     this.data.memory[key] = m;
     return key;
+  }
+
+  /** Like Home Assistant's hass.fetchWithAuth, for the picture upload and download (images.py). */
+  fetchWithAuth(path, init = {}) {
+    this.log.push({ fetch: path, method: init.method || "GET" });
+    return new Promise((resolve) => setTimeout(() => {
+      const url = new URL(path, "http://x"), json = (obj, status = 200) => new Response(JSON.stringify(obj), { status });
+      if (url.pathname === "/api/basket/image" && init.method === "POST") {
+        const name = (url.searchParams.get("name") || "").trim().split(/\s+/).join(" ");
+        if (!name || !(init.body instanceof Blob)) return resolve(json({ message: "bad" }, 400));
+        const id = `img${++this.imageCount}.jpg`;
+        this.images.set(id, init.body);
+        const key = memoryKey(name), m = this.data.memory[key] || { name, quantity: "", count: 0, last_bought: null };
+        if (m.image) this.images.delete(m.image);
+        m.image = id;
+        this.data.memory[key] = m;
+        this.emit({ memory: { [key]: m } });
+        return resolve(json({ image: id }));
+      }
+      const m = url.pathname.match(/^\/api\/basket\/image\/(.+)$/);
+      const blob = m && this.images.get(m[1]);
+      resolve(blob ? new Response(blob) : json({ message: "Not found" }, 404));
+    }, this.latency));
   }
 
   callWS(msg) {
@@ -195,6 +230,11 @@ export class FakeHass {
         delete d.items[msg.list_id];
         this.emitList(msg.list_id);
         return null;
+      case "basket/image/delete": {
+        const key = memoryKey(msg.name), m = d.memory[key];
+        if (m && m.image) { this.images.delete(m.image); delete m.image; this.emit({ memory: { [key]: m } }); }
+        return null;
+      }
       case "basket/category/add": {
         let cat = d.categories.find((c) => c.id === msg.category_id);
         if (cat) cat.name = msg.name;

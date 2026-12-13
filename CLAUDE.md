@@ -91,6 +91,16 @@ or design.
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
   renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).
+- **Pictures (#5, 2026-12-13):** `images.py`. A picture belongs to the memory entry (`image`: file name
+  `<uuid hex>.jpg|png|webp`), in `.storage/basket_images/` (in backups). Upload and download by HTTP with HA auth
+  (websocket messages are not for files); every upload is a new file name, so files never change and may be
+  cached forever; unused files are deleted at setup. The UI shrinks photos with `createImageBitmap` and a canvas
+  (1024 px JPEG, no EXIF) and fetches pictures with the backend's `fetch` (card: `hass.fetchWithAuth`; app:
+  its token) into blob URLs. The app keeps them in Cache Storage `basket-images` and fetches the pictures of
+  open items ahead. Headless Chromium with virtual time never finishes `createImageBitmap` or Cache Storage
+  calls: the browser tests replace `shrinkImage` and `_imageCache`; the real ones were checked in a real HA.
+- **Redraws:** parts of the view are redrawn only when their HTML changed (`setHtml`); a redraw under a mouse
+  press loses the click (#6). Changes that need a connection are shown at once (`_inflight`).
 - **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);
   `tests/card-test.html` uses it; `demo/make-screens.sh` rebuilds `docs/*.png`. README images are relative links
   for now; at the first release switch them to absolute `raw/main` links (HACS shows the README inside HA).
