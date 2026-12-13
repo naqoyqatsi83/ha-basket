@@ -21,10 +21,12 @@
       "init": {
         "title": "Opções do Basket",
         "data": {
-          "sidebar": "Mostrar o Basket na barra lateral"
+          "sidebar": "Mostrar o Basket na barra lateral",
+          "title": "Título na barra lateral"
         },
         "data_description": {
-          "sidebar": "Uma página do Basket para cada utilizador, ao lado dos painéis. O cartão funciona de qualquer forma."
+          "sidebar": "Uma página do Basket para cada utilizador, ao lado dos painéis. O cartão funciona de qualquer forma.",
+          "title": "Vazio: conforme o idioma do Home Assistant ({default})."
         }
       }
     }

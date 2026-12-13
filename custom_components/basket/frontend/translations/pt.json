@@ -104,5 +104,6 @@
   "cat.pantry": "Mercearia",
   "cat.drinks": "Bebidas",
   "cat.household": "Casa",
-  "cat.personal": "Higiene pessoal"
+  "cat.personal": "Higiene pessoal",
+  "sidebar_title": "Cesto"
 }

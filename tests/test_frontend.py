@@ -10,7 +10,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.basket.const import CONF_LIST_NAME, CONF_SIDEBAR, DOMAIN
+from custom_components.basket.const import CONF_LIST_NAME, CONF_SIDEBAR, CONF_TITLE, DOMAIN
+from custom_components.basket.titles import language_file
 
 
 async def test_frontend_files_served(hass: HomeAssistant, entry, hass_client) -> None:
@@ -48,7 +49,28 @@ async def test_sidebar_page_and_card_loaded(hass: HomeAssistant) -> None:
     assert kwargs["webcomponent_name"] == "basket-panel"
     assert kwargs["module_url"].startswith("/basket_files/basket-panel.js?v=")
     assert kwargs["require_admin"] is False
+    assert kwargs["sidebar_title"] == "Basket"
     remove.assert_called_once()
+
+
+async def test_sidebar_title_from_language_or_option(hass: HomeAssistant) -> None:
+    """The title follows Home Assistant's language; an own title in the options wins."""
+    hass.config.language = "sk"
+    _extra_js, register, _remove = await _setup_with_frontend(hass, {})
+    assert register.call_args.kwargs["sidebar_title"] == "Ko\u0161\u00edk"
+
+
+async def test_sidebar_own_title(hass: HomeAssistant) -> None:
+    hass.config.language = "de"
+    _extra_js, register, _remove = await _setup_with_frontend(hass, {CONF_TITLE: "Nakupy"})
+    assert register.call_args.kwargs["sidebar_title"] == "Nakupy"
+
+
+def test_title_language_files() -> None:
+    assert language_file("de-AT").name == "de.json"
+    assert language_file("zh-Hant").name == "zh-Hans.json"
+    assert language_file("pt-BR").name == "pt.json"
+    assert language_file("xx") is None
 
 
 async def test_no_sidebar_page_when_turned_off(hass: HomeAssistant) -> None:

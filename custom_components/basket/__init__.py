@@ -18,12 +18,14 @@ from . import app, images, websocket
 from .const import (
     CONF_LIST_NAME,
     CONF_SIDEBAR,
+    CONF_TITLE,
     DEFAULT_LIST_NAME,
     DOMAIN,
     FRONTEND_URL,
     PANEL_URL,
 )
 from .store import BasketStore
+from .titles import async_default_title
 
 PLATFORMS = [Platform.TODO]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -76,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BasketConfigEntry) -> bo
             hass,
             frontend_url_path=PANEL_URL,
             webcomponent_name="basket-panel",
-            sidebar_title="Basket",
+            sidebar_title=entry.options.get(CONF_TITLE) or await async_default_title(hass),
             sidebar_icon="mdi:basket-outline",
             module_url=f"{FRONTEND_URL}/basket-panel.js?v={hass.data[DOMAIN]}",
             require_admin=False,

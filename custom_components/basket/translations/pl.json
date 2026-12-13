@@ -21,10 +21,12 @@
       "init": {
         "title": "Opcje Basket",
         "data": {
-          "sidebar": "Pokaż Basket na pasku bocznym"
+          "sidebar": "Pokaż Basket na pasku bocznym",
+          "title": "Tytuł na pasku bocznym"
         },
         "data_description": {
-          "sidebar": "Strona Basket dla każdego użytkownika, obok dashboardów. Karta działa tak czy inaczej."
+          "sidebar": "Strona Basket dla każdego użytkownika, obok dashboardów. Karta działa tak czy inaczej.",
+          "title": "Puste: według języka Home Assistant ({default})."
         }
       }
     }

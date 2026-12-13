@@ -21,10 +21,12 @@
       "init": {
         "title": "Basket 选项",
         "data": {
-          "sidebar": "在侧边栏中显示 Basket"
+          "sidebar": "在侧边栏中显示 Basket",
+          "title": "侧边栏中的标题"
         },
         "data_description": {
-          "sidebar": "为每个用户提供一个 Basket 页面，位于仪表板旁边。卡片在任何情况下都可以使用。"
+          "sidebar": "为每个用户提供一个 Basket 页面，位于仪表板旁边。卡片在任何情况下都可以使用。",
+          "title": "留空：按 Home Assistant 的语言（{default}）。"
         }
       }
     }

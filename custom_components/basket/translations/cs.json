@@ -21,10 +21,12 @@
       "init": {
         "title": "Nastavení Basketu",
         "data": {
-          "sidebar": "Zobrazit Basket v postranním panelu"
+          "sidebar": "Zobrazit Basket v postranním panelu",
+          "title": "Název v postranním panelu"
         },
         "data_description": {
-          "sidebar": "Stránka Basket pro každého uživatele, vedle dashboardů. Karta funguje tak jako tak."
+          "sidebar": "Stránka Basket pro každého uživatele, vedle dashboardů. Karta funguje tak jako tak.",
+          "title": "Prázdné: podle jazyka Home Assistantu ({default})."
         }
       }
     }
