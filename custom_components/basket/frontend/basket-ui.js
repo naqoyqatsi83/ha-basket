@@ -87,6 +87,8 @@ canvas.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-e
 .item .age { font-size: 12px; color: var(--secondary-text-color, #6b6c75); opacity: .75; white-space: nowrap; margin-left: auto;
   padding-left: 8px; }
 .meta { font-size: 12px; color: var(--secondary-text-color, #6b6c75); margin: -6px 0 12px; }
+.cat .lname { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px 0; }
+.cat .lname svg { width: 14px; height: 14px; }
 .btn.danger { background: var(--error-color, #c62828); color: #fff; }
 .qrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color, #d6d6dd); display: grid; place-items: center; flex: none; }
@@ -177,6 +179,7 @@ const ICON = {
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   sections: '<path d="M4 6h16M4 12h10M4 18h13"/>',
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+  updown: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -286,6 +289,11 @@ export function applyOp(state, op) {
     case "basket/item/delete":
       if (items) state.items[op.list_id] = items.filter((i) => !op.item_ids.includes(i.id));
       break;
+    case "basket/list/order": {
+      const pos = new Map(op.order.map((id, n) => [id, n]));
+      state.lists = [...state.lists].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+      break;
+    }
     case "basket/category/order": {
       const pos = new Map(op.order.map((id, n) => [id, n]));
       state.categories = [...state.categories].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
@@ -449,6 +457,9 @@ export class BasketView extends HTMLElement {
       delete this._server.items[ev.removed];
     } else if (ev.categories) {
       this._server.categories = ev.categories;
+    } else if (ev.order) {
+      const pos = new Map(ev.order.map((id, n) => [id, n]));
+      this._server.lists.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
     } else if (ev.memory) {
       for (const [k, v] of Object.entries(ev.memory)) {
         if (v) this._server.memory[k] = v; else delete this._server.memory[k];
@@ -486,7 +497,7 @@ export class BasketView extends HTMLElement {
    * Item changes and the section order wait in the queue while there is no connection. */
   _send(op) {
     if (op.type.startsWith("basket/item/")) op.changed_at = op.changed_at || Date.now();
-    const queued = /^basket\/(item|category\/order)/.test(op.type);
+    const queued = /^basket\/(item|category\/order|list\/order)/.test(op.type);
     if (!queued && this._offline) {
       this._toast(this.t("needs_connection"));
       return Promise.resolve();
@@ -926,7 +937,8 @@ export class BasketView extends HTMLElement {
     const sprites = [0, 1, 2].map((kind) => snowflakeSprite(kind));
     let flakes = [], w = 0, h = 0, last = 0;
     const flake = (top) => ({
-      x: Math.random() * w, y: top ? -12 : Math.random() * h, size: 7 + Math.random() * 11,
+      // mostly small flakes, a few up to 12 px
+      x: Math.random() * w, y: top ? -12 : Math.random() * h, size: [3, 4, 5, 6, 7, 8, 10, 12][Math.floor(Math.random() * 8)],
       sprite: sprites[Math.floor(Math.random() * 3)], vy: 14 + Math.random() * 22,
       sway: Math.random() * 6.28, swayV: 0.4 + Math.random() * 0.8,
       turn: Math.random() * 6.28, turnV: (Math.random() - 0.5) * 0.8,
@@ -1019,6 +1031,12 @@ export class BasketView extends HTMLElement {
         + state.categories.map((c, n) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
+    } else if (sh.kind === "lists") {
+      const lists = state.lists;
+      inner = head(this.t("list_order"))
+        + lists.map((l, n) => `<div class="cat"><span class="lname">${l.private ? icon("lock") : ""}${esc(l.name)}</span>
+          <button class="icon" data-listmove="${esc(l.id)}:-1" ${n === 0 ? "disabled" : ""} title="${t("up")}">${icon("up")}</button>
+          <button class="icon" data-listmove="${esc(l.id)}:1" ${n === lists.length - 1 ? "disabled" : ""} title="${t("down")}">${icon("down")}</button></div>`).join("");
     } else if (sh.kind === "cats") {
       const cats = state.categories;
       inner = head(this.t("sections")) + `<p class="note">${t("sections_note")}</p>`
@@ -1033,6 +1051,7 @@ export class BasketView extends HTMLElement {
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" value="${esc(list.name)}" maxlength="100"></label>`
         + (list.mine ? `<label class="check"><input type="checkbox" name="private" ${list.private ? "checked" : ""}>${t("private")}</label><p class="note">${t("private_note")}</p>` : "")
         + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`
+        + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
@@ -1104,6 +1123,12 @@ export class BasketView extends HTMLElement {
       this._send({ type: "basket/category/order", order }); return;
     }
     if (d.apppick !== undefined) { this._sheet.pick = +d.apppick; this._render(); return; }
+    if (d.listmove) {
+      const [id, dir] = d.listmove.split(":"), order = state.lists.map((l) => l.id), n = order.indexOf(id), m = n + +dir;
+      if (n < 0 || m < 0 || m >= order.length) return;
+      [order[n], order[m]] = [order[m], order[n]];
+      this._send({ type: "basket/list/order", order }); return;
+    }
     if (d.catdel) { this._send({ type: "basket/category/delete", category_id: d.catdel }); return; }
     switch (d.act) {
       case "close": this._sheet = null; this._render(); return;
@@ -1118,6 +1143,7 @@ export class BasketView extends HTMLElement {
       case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
+      case "lists": this._sheet = { kind: "lists" }; this._render(); return;
       case "app": this._sheet = { kind: "app", pick: 0 }; this._render(); return;
       case "saveitem": {
         const item = state.items[list.id].find((i) => i.id === this._sheet.id);

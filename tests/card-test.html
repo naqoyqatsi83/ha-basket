@@ -267,6 +267,22 @@ async function run() {
     sheet.querySelector('[data-act="close"]').click();
     await wait(30);
 
+    // order of lists: from the list menu, up and down like sections
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="lists"]').click();
+    await wait(30);
+    sheet.querySelector('[data-listmove="drugstore:-1"]').click();
+    const tabs = () => [...root.querySelectorAll("[data-list]")].map((t) => t.dataset.list);
+    ok(tabs()[0] === "drugstore", "list moved up at once");
+    await wait(150);
+    ok(hass.data.lists[0].id === "drugstore" && tabs()[0] === "drugstore", "list order saved");
+    sheet.querySelector('[data-listmove="drugstore:1"]').click();
+    await wait(150);
+    ok(hass.data.lists[0].id === "groceries", "and back");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
     ok(canvas.hidden, "no snow by default");

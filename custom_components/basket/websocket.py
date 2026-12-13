@@ -10,6 +10,7 @@ basket/subscribe sends events:
   {"list": {...}, "items": [...]}              a list or its items changed
   {"removed": list_id}                         a list is gone or now hidden
   {"categories": [...]}                        categories or their order
+  {"order": [list ids]}                        the order of the lists
   {"memory": {key: entry or null}}             one remembered item name
 """
 
@@ -46,6 +47,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_category_add,
         ws_category_delete,
         ws_category_order,
+        ws_list_order,
         ws_forget,
     ):
         websocket_api.async_register_command(hass, command)
@@ -120,6 +122,8 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     def changed(kind: str, key: str | None) -> None:
         if kind == "categories":
             send({"categories": store.categories})
+        elif kind == "lists":
+            send({"order": [lst["id"] for lst in store.visible_lists(user_id)]})
         elif kind == "memory" and key is not None:
             send({"memory": {key: store.data["memory"].get(key)}})
         elif kind == "list" and key is not None:
@@ -315,6 +319,18 @@ def ws_category_delete(
 ) -> None:
     """Delete a category."""
     _store(hass).delete_category(msg["category_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/list/order", vol.Required("order"): [str]}
+)
+@_handle_errors
+def ws_list_order(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Set the order of the lists (of those the user sees)."""
+    _store(hass).order_lists(msg["order"], user_id=connection.user.id)
     connection.send_result(msg["id"])
 
 

@@ -293,3 +293,19 @@ async def test_dates_and_who(hass: HomeAssistant, entry, hass_ws_client, hass_ad
     lst = (await client.receive_json())["result"]["lists"][0]
     assert lst["created"] > 0
     assert lst["changed"] >= lst["created"]
+
+
+async def test_list_order(hass: HomeAssistant, entry, hass_ws_client, hass_admin_user) -> None:
+    """Lists can be put in order; a private list of someone else keeps its place."""
+    store = entry.runtime_data
+    first = store.lists[0]["id"]
+    other = store.create_list("Other's", owner="someone-else", private=True)
+    mine = store.create_list("Mine")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "basket/subscribe"})
+    await client.receive_json()
+    await client.receive_json()  # snapshot
+    await client.send_json_auto_id({"type": "basket/list/order", "order": [mine["id"], first]})
+    assert (await client.receive_json())["event"] == {"order": [mine["id"], first]}
+    assert (await client.receive_json())["success"]
+    assert [lst["id"] for lst in store.lists] == [mine["id"], other["id"], first]
