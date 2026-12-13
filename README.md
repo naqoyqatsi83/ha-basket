@@ -15,8 +15,8 @@ Home Assistant.
 
 ![Basket: a list grouped by shop sections, suggestions while typing, and the Slovak dark view](docs/screens.png)
 
-> Status: **work in progress, not released.** The integration, the sidebar page and the dashboard card work. The shop app that
-> works offline is next (see *roadmap*).
+> Status: **work in progress, not released.** The integration, the sidebar page, the dashboard card and the shop
+> app that works offline work; more is on the *roadmap*.
 
 ## features
 
@@ -30,6 +30,8 @@ Home Assistant.
 - **Suggestions from history:** typing `mi` offers *Mineral water* and *Milk chocolate*, most bought first; a tap
   fills in the name, section and quantity. Items you buy often are one tap away.
 - **Or type it all:** `milk 2 l`, `eggs 10` or `2 kg potatoes` give name and quantity in one go.
+- **Works in the shop without signal:** the shop app opens from the phone's home screen without a connection and
+  shows the last state. Ticks and new items are kept on the phone and sent when the connection is back.
 - **Live for everyone:** an item ticked off in the shop leaves the list on the other phones at once.
 - **Ticked items stay in the basket** until you clear them, so a wrong tap is undone with one more tap. Adding an
   item that is in the basket puts it back on the list.
@@ -103,6 +105,24 @@ data:
   item: Milk
 ```
 
+## the shop app (offline)
+
+The Home Assistant app shows nothing without a connection, and shops often have none. The shop app is the same
+Basket as an app of its own, which keeps your lists on the phone.
+
+1. On the phone, open `https://<your Home Assistant>/basket-app` in Chrome (or Safari on an iPhone). Use the
+   address that works both at home and away, the one the Home Assistant app uses outside.
+2. *Log in with Home Assistant*: the normal Home Assistant login page. Basket keeps the login on the phone, so you
+   don't log in again.
+3. Chrome's menu > *Add to Home screen* (*Install app*); on an iPhone *Share > Add to Home Screen*.
+
+Without a connection, a grey line on top says *Offline*, and how many changes wait. Ticks, new items and changes
+of items wait on the phone, also when the app is closed, and go out in order when Home Assistant can be reached
+again. If someone changed the same item meanwhile, the newer change wins. Creating or deleting lists and
+sections needs a connection.
+
+An update of Basket reaches the app by itself: it loads the new version at its next start with a connection.
+
 ## privacy
 
 A private list is hidden from other people in Basket. Home Assistant has no per-user permissions on entities, so
@@ -113,9 +133,7 @@ administrators still see it on Home Assistant's to-do page. It is not access con
 
 1. ~~The integration: lists as to-do entities, storage, websocket commands.~~
 2. ~~The dashboard card: lists, sections, suggestions, ticking.~~
-3. **The shop app:** an installable web app (PWA) served by the integration. Opens from the phone's home screen
-   without a connection, shows the last state, queues ticks and new items and syncs them when the connection is
-   back. Logs in with the normal Home Assistant login.
+3. ~~The shop app: an installable web app that works offline.~~
 4. Section order per list (for different shops), import from Home Assistant's shopping list.
 5. Release on HACS.
 
@@ -125,7 +143,7 @@ administrators still see it on Home Assistant's to-do page. It is not access con
 |---|---|
 | integration (`custom_components/basket/`) | runs inside Home Assistant. Provides each list as a to-do entity, stores what to-do lists can't hold (sections, shop order, item memory, list owner and sharing) and offers it over Home Assistant's websocket API (`basket/...` commands) |
 | sidebar page and card (`frontend/`) | the list UI as a page of its own and as a dashboard card; both use Home Assistant's connection |
-| shop app | (coming) the same UI as an installable web app that works offline |
+| shop app (`frontend/app/`, at `/basket-app`) | the same UI as an installable web app (PWA). Logs in with Home Assistant's login page and its own websocket connection, keeps the lists and the waiting changes on the phone; a service worker keeps the app's files |
 
 Every change carries the time it was made on the phone and an id made there, so a phone that was offline can send
 its changes later: the newest change of each field wins, and a deleted item stays deleted.

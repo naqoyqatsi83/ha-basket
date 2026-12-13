@@ -6,7 +6,11 @@
 //   call(msg) -> Promise<result>                 (other basket/... commands)
 // The view keeps the server state and a queue of changes not yet confirmed
 // ("pending"); what it shows is the server state with the pending changes
-// applied on top. The shop app will keep that queue while offline.
+// applied on top. A change that cannot be sent for lack of a connection
+// (call rejects with {offline: true}) stays queued and is sent, in order,
+// when the connection is back (the next full state from subscribe). With a
+// persistKey (the shop app) the state and the queue are kept on the device.
+// Resending is safe: adds carry the item id, changes their time.
 
 // The texts come with the same ?v= as this file, so a browser never mixes an
 // old cached file with a new one after an update.
@@ -24,6 +28,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 input { font: inherit; color: inherit; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 [hidden] { display: none !important; }
+.status { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 13px; background: var(--b-soft);
+  color: var(--secondary-text-color, #6b6c75); }
+.status i { width: 8px; height: 8px; border-radius: 4px; background: #c9a227; flex: none; }
+.status.off i { background: #9a9ba3; }
+:host(.wide) .status { grid-column: 1 / -1; }
 .bar { display: flex; align-items: center; gap: 6px; padding: 10px 10px 0; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -34,7 +43,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tab .lbl, .ltitle { display: none; }
 /* Wide (a panel, or a big card): the lists in a column on the left, like the to-do page. */
 :host(.wide) .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-content: start; }
-:host(.wide) .bar { grid-column: 1; grid-row: 1 / span 8; flex-direction: column; align-items: stretch; padding: 12px 8px;
+:host(.wide) .bar { grid-column: 1; grid-row: 2 / span 8; flex-direction: column; align-items: stretch; padding: 12px 8px;
   border-right: 1px solid var(--divider-color, #e3e3e8); }
 :host(.wide) .bar > .menu { display: none; }
 :host(.wide) .tabs { flex-direction: column; overflow: visible; gap: 2px; flex: none; }
@@ -306,9 +315,12 @@ export class BasketView extends HTMLElement {
       this._conn = hass.connection;
       this.setBackend({
         subscribe: (onEvent) => hass.connection.subscribeMessage(onEvent, { type: "basket/subscribe" }),
-        call: (msg) => this._hass.callWS(msg),
+        // home-assistant-js-websocket rejects with 3 (ERR_CONNECTION_LOST) when the connection is gone.
+        call: (msg) => this._hass.callWS(msg).catch((err) => { throw err === 3 ? { offline: true } : err; }),
       });
     }
+    this._setOffline(hass.connected === false);
+    if (hass.connected !== false) this._flush();
   }
 
   /** From this width on, the lists are a column on the left. */
@@ -324,6 +336,7 @@ export class BasketView extends HTMLElement {
         this[prop] = value;
       }
     }
+    this._loadLocal();
     this._resubscribe();
     this._render();
     // Wide or not: measured now, and again whenever the size changes.
@@ -362,6 +375,11 @@ export class BasketView extends HTMLElement {
     if (ev.lists) {
       this._server = { lists: ev.lists, items: ev.items, categories: ev.categories, memory: ev.memory || {} };
       this._error = null;
+      this._savedAt = null;
+      // A full state means a (new) connection: send what waited.
+      this._offline = false;
+      for (const op of this._pending) op._sent = false;
+      queueMicrotask(() => this._flush());
     } else if (!this._server) {
       return;
     } else if (ev.list) {
@@ -378,6 +396,7 @@ export class BasketView extends HTMLElement {
         if (v) this._server.memory[k] = v; else delete this._server.memory[k];
       }
     }
+    this._saveLocal();
     this._render();
   }
 
@@ -405,19 +424,89 @@ export class BasketView extends HTMLElement {
 
   _catName(cat) { return cat ? cat.name || this.t("cat." + cat.id) : this.t("other"); }
 
-  /** Send a change: shown at once, confirmed (or dropped with a message) when the server answers. */
+  /** Send a change: shown at once, confirmed (or dropped with a message) when the server answers.
+   * Item changes and the section order wait in the queue while there is no connection. */
   _send(op) {
     if (op.type.startsWith("basket/item/")) op.changed_at = op.changed_at || Date.now();
-    const optimistic = /^basket\/(item|category\/order)/.test(op.type);
-    if (optimistic) this._pending.push(op);
+    const queued = /^basket\/(item|category\/order)/.test(op.type);
+    if (!queued && this._offline) {
+      this._toast(this.t("needs_connection"));
+      return Promise.resolve();
+    }
+    if (!queued) return this._transmit(op, false);
+    this._pending.push(op);
+    this._saveLocal();
     this._render();
-    const { type, ...rest } = op;
+    // Keep the order: while older changes wait, this one waits behind them.
+    if (this._offline || this._pending.some((p) => p !== op && !p._sent)) {
+      this._flush();
+      return Promise.resolve();
+    }
+    return this._transmit(op, true);
+  }
+
+  _transmit(op, queued) {
+    const { type, _sent, ...rest } = op;
+    op._sent = true;
     return Promise.resolve(this._backend.call({ type, ...rest }))
-      .catch((err) => { this._toast(this.t("not_saved", { msg: (err && err.message) || err })); })
-      .finally(() => {
-        if (optimistic) this._pending = this._pending.filter((p) => p !== op);
-        this._render();
-      });
+      .then(() => { if (queued) this._unqueue(op); })
+      .catch((err) => {
+        if (queued && err && err.offline) {
+          op._sent = false; // stays in the queue, sent again when the connection is back
+          this._setOffline(true);
+          return;
+        }
+        this._toast(this.t("not_saved", { msg: (err && err.message) || err }));
+        if (queued) this._unqueue(op);
+      })
+      .finally(() => this._render());
+  }
+
+  _unqueue(op) {
+    this._pending = this._pending.filter((p) => p !== op);
+    this._saveLocal();
+  }
+
+  /** Send the waiting changes one after the other (when online). */
+  async _flush() {
+    if (this._flushing || this._offline || !this._server || !this._backend) return;
+    this._flushing = true;
+    try {
+      let op;
+      while (!this._offline && (op = this._pending.find((p) => !p._sent))) await this._transmit(op, true);
+    } finally {
+      this._flushing = false;
+      this._render();
+    }
+  }
+
+  _setOffline(offline) {
+    if (offline === !!this._offline) return;
+    this._offline = offline;
+    this._render();
+  }
+
+  /** Where the shop app keeps the state and the queue on the device (null: not kept). */
+  get persistKey() { return null; }
+
+  _saveLocal() {
+    if (!this.persistKey || !this._server) return;
+    try {
+      const pending = this._pending.map(({ _sent, ...op }) => op);
+      localStorage.setItem(this.persistKey, JSON.stringify({ server: this._server, pending, saved: Date.now() }));
+    } catch (e) { /* storage full or blocked: the app still works online */ }
+  }
+
+  _loadLocal() {
+    if (!this.persistKey || this._server) return;
+    try {
+      const data = JSON.parse(localStorage.getItem(this.persistKey) || "null");
+      if (data && data.server) {
+        this._server = data.server;
+        this._pending = data.pending || [];
+        this._savedAt = data.saved;
+      }
+    } catch (e) { /* broken data: start empty */ }
   }
 
   _toast(msg) {
@@ -516,6 +605,7 @@ export class BasketView extends HTMLElement {
 
   _build() {
     this.shadowRoot.innerHTML = `<style>${css}</style><div class="wrap">
+      <div class="status" hidden></div>
       <div class="bar"><div class="tabs"></div>
         <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button></div>
       <div class="ltitle"></div>
@@ -654,6 +744,7 @@ export class BasketView extends HTMLElement {
     const root = this.shadowRoot, state = this._state();
     const body = root.querySelector(".body"), tabs = root.querySelector(".tabs");
     root.querySelector(".add").hidden = !state;
+    this._renderStatus();
     if (!state) {
       tabs.innerHTML = "";
       body.innerHTML = `<div class="state">${esc(this._error ? this.t("error", { msg: this._error }) : this.t("loading"))}</div>`;
@@ -700,6 +791,18 @@ export class BasketView extends HTMLElement {
     const toast = root.querySelector(".toast");
     toast.textContent = this._toastMsg || "";
     try { if (this._toastMsg) toast.showPopover(); else toast.hidePopover(); } catch (e) { toast.hidden = !this._toastMsg; }
+  }
+
+  /** One line on top: offline, changes waiting or being sent. Nothing when all is sent. */
+  _renderStatus() {
+    const box = this.shadowRoot.querySelector(".status");
+    const n = this._pending.filter((p) => !p._sent).length;
+    let text = "";
+    if (this._offline) text = n ? this.t("offline_waiting", { n }) : this.t("offline");
+    else if (n && this._server) text = this.t("syncing", { n });
+    box.hidden = !text;
+    box.className = "status" + (this._offline ? " off" : "");
+    box.innerHTML = text ? `<i></i><span>${esc(text)}</span>` : "";
   }
 
   _renderList(state, list) {

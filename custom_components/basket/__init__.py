@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import websocket
+from . import app, websocket
 from .const import (
     CONF_LIST_NAME,
     CONF_SIDEBAR,
@@ -42,6 +42,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # The version makes browsers fetch new copies after an update.
     version = await hass.async_add_executor_job(_files_version, folder)
     hass.data[DOMAIN] = version
+    if hass.http is not None:
+        await app.async_register(hass, folder / "app", version)
     if "frontend" in hass.config.components:
         # Load the card on every dashboard: no resource to add.
         add_extra_js_url(hass, f"{FRONTEND_URL}/basket-card.js?v={version}")
@@ -49,9 +51,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 def _files_version(folder: Path) -> str:
-    """A short hash of the frontend files."""
+    """A short hash of the frontend files (card, panel and app)."""
     digest = hashlib.sha256()
-    for path in sorted(folder.glob("*.js")):
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(folder).as_posix().encode())
         digest.update(path.read_bytes())
     return digest.hexdigest()[:10]
 

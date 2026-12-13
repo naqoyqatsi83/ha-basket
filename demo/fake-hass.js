@@ -102,6 +102,10 @@ export class FakeHass {
     switch (msg.type) {
       case "basket/item/add": {
         if (!items) throw { code: "not_found", message: "No list" };
+        // A known item id (a phone sent its add twice) is that item, as in the integration.
+        if (msg.item_id && items.some((i) => i.id === msg.item_id)) {
+          return this.handle({ ...msg, type: "basket/item/update" });
+        }
         const mem = d.memory[memoryKey(msg.name)] || {};
         const it = { id: msg.item_id || Math.random().toString(16).slice(2), name: msg.name.trim(),
           quantity: msg.quantity ?? mem.quantity ?? "", category: msg.category !== undefined ? msg.category : mem.category ?? null,

@@ -4,10 +4,11 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): steps 1 and 2 done (integration, card, demo, README with screenshots; all checks green).
-The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged for testing from HACS (custom
-repository, no release yet). `.github/workflows/validate.yml` runs HACS validation and hassfest; brand icon in
-`custom_components/basket/brand/` (source `docs/icon.svg`). Next: step 3, the PWA.
+Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app; demo, README with
+screenshots; all checks green). The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged
+for testing from HACS (custom repository, no release yet). `.github/workflows/validate.yml` runs HACS validation
+and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
+then step 4.
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -38,7 +39,7 @@ or design.
 - **Shop app (PWA):** static files served by the integration (`hass.http.register_static_path` or
   `async_register_static_paths`), a manifest and a service worker. Auth with HA's own OAuth flow
   (`home-assistant-js-websocket` style: `/auth/authorize` + `/auth/token`, refresh token kept on the device); no
-  long-lived tokens to paste. IndexedDB for the lists and the queue of changes; replay on reconnect, last write wins
+  long-lived tokens to paste. Kept on the device: the lists and the queue of changes (localStorage, see below); replay on reconnect, last write wins
   per field, a tick never lost. It must work under a sub-path and from outside the home through whatever external
   URL HA has.
 - **Card:** the same UI code as a custom element on dashboards (uses the dashboard's `hass`, no own login).
@@ -75,6 +76,18 @@ or design.
   finishes later, Home Assistant may create `basket-panel` and set `hass` before the element is defined;
   `connectedCallback` re-applies such own properties (`hass`, `narrow`, `panel`). Found in a real HA, not in the
   fake: test UI changes in a real HA too (`dev/README.md`, `dev/ha-drive.py`).
+- **Shop app (step 3):** `frontend/app/`. `app.py` serves `index.html`, `sw.js` and the manifest at
+  `/basket-app/` without HA auth (the app must load before it logs in), with `__VERSION__` filled in (the hash of
+  all frontend files), `no-cache`; the rest comes from `/basket_files/app/`. All paths are relative, so a sub-path
+  proxy works. `basket-app.js`: `Auth` (OAuth with client_id = the app's URL, redirect `?auth_callback=1`,
+  tokens in localStorage, refresh 60 s before expiry; a 4xx means log in again), `HaSocket` (own small client, no
+  vendored library: auth, subscriptions re-sent after reconnect, ping every 25 s, pauses 1..30 s, reconnect at
+  once on `online` and when the page becomes visible; a call on a dead connection rejects with
+  `{offline: true}`), `BasketApp` (BasketView with `persistKey`). Offline queue lives in `BasketView` (also the
+  card's): item changes and the section order wait while offline and are sent in order after the next full
+  snapshot; other changes need a connection. The state and the queue are kept in localStorage (small data, and
+  synchronous, so nothing is lost when the app is closed at once), not IndexedDB as first planned. Language from
+  the phone. Checked in a real HA 2026.12.2: login, HA stopped, tick and add, app reopened offline, HA back, sync.
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
   renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).

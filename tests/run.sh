@@ -30,7 +30,7 @@ PORT=${PORT:-8765}
 srv=$!
 trap 'kill $srv 2>/dev/null' EXIT
 for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.1; done
-for t in card-test; do
+for t in card-test app-test; do
   # Count PASS/FAIL only in the <pre> block: the page's own script contains the word FAIL.
   out=$("$CHROME" --headless=new --no-sandbox --disable-gpu --virtual-time-budget=8000 \
     --dump-dom "http://127.0.0.1:$PORT/tests/$t.html" 2>/dev/null \
