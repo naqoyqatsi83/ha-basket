@@ -4,7 +4,8 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): repo set up, nothing built. Next: the plan below, step 1.
+Status (2026-12-13): step 1 done (integration skeleton, tests green). Next: step 2, the card. The owner will
+test from HACS (private repo as custom repository).
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -40,6 +41,15 @@ or design.
   URL HA has.
 - **Card:** the same UI code as a custom element on dashboards (uses the dashboard's `hass`, no own login).
 - **Import:** one-time import from HA's built-in shopping list (`todo.shopping_list`) or any to-do entity.
+- **Decided while building (step 1):** one config entry holds all lists (`single_config_entry`); the config flow
+  only names the first list. The to-do description carries the item's quantity (free text, "2 l"). Every item
+  field has its own change time (ms since the epoch, sent by the phone as `changed_at`); an older change of a
+  field is ignored. The phone may make item ids itself, so a replayed add is not doubled. Deleted ids are kept 30
+  days (tombstones), so a late replay cannot bring an item back. A tick adds to the item's count in the memory.
+- **UI language:** English, plus a Slovak translation chosen from the HA user's language. Non-ASCII text (Slovak)
+  is stored as `\u` escapes in JSON files, so the repo stays ASCII.
+- Tests need Python 3.14.2+ (`uv venv -p 3.14 .venv`); `requirements_test.txt` pins
+  pytest-homeassistant-custom-component to the newest release (HA 2026.10.4 at the time).
 - Plain JavaScript, no build step if at all possible (like the owner's other cards); if a dependency is needed
   (the websocket library), vendor a pinned copy with its license, never load code from a CDN at runtime.
 

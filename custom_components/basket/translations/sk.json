@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket uchov\u00e1va va\u0161e n\u00e1kupn\u00e9 zoznamy. Pomenujte prv\u00fd zoznam; \u010fal\u0161ie m\u00f4\u017eete prida\u0165 nesk\u00f4r.",
+        "data": {
+          "list_name": "N\u00e1zov prv\u00e9ho zoznamu"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Zadajte n\u00e1zov."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket u\u017e je nastaven\u00fd. \u010eal\u0161ie zoznamy pridajte priamo v Baskete."
+    }
+  }
+}
