@@ -18,6 +18,7 @@ from homeassistant.components.todo import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import BasketConfigEntry
@@ -34,7 +35,9 @@ async def async_setup_entry(
     known: set[str] = set()
 
     @callback
-    def add_new(_list_id: str | None = None) -> None:
+    def add_new(kind: str = "list", _key: str | None = None) -> None:
+        if kind != "list":
+            return
         new = [lst for lst in store.lists if lst["id"] not in known]
         known.update(lst["id"] for lst in new)
         if new:
@@ -86,10 +89,21 @@ class BasketTodoList(TodoListEntity):
         self.async_on_remove(self._store.async_add_listener(self._on_change))
 
     @callback
-    def _on_change(self, list_id: str) -> None:
-        if list_id == self._list_id:
-            self._refresh()
-            self.async_write_ha_state()
+    def _on_change(self, kind: str, list_id: str | None) -> None:
+        if kind != "list" or list_id != self._list_id:
+            return
+        if not any(lst["id"] == list_id for lst in self._store.lists):
+            # The list was deleted: remove the entity and its registry entry.
+            self.hass.async_create_task(self._async_remove_deleted())
+            return
+        self._refresh()
+        self.async_write_ha_state()
+
+    async def _async_remove_deleted(self) -> None:
+        if self.registry_entry is not None:
+            er.async_get(self.hass).async_remove(self.entity_id)
+        else:
+            await self.async_remove()
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         """Add an item (from the to-do page, voice or an automation)."""

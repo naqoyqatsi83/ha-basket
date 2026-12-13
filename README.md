@@ -1,31 +1,129 @@
+<p align="center">
+  <img src="https://img.shields.io/badge/HACS-custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white" alt="HACS custom">
+  <img src="https://img.shields.io/badge/Home%20Assistant-integration-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white" alt="Home Assistant integration">
+  <img src="https://img.shields.io/badge/JavaScript-no%20build%20step-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript, no build step">
+  <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="MIT License">
+</p>
+
 # Basket
 
-A shopping list for Home Assistant that works in the shop, with no ads and no subscription. **Work in progress, not
-usable yet.**
+A shopping list for Home Assistant: several lists, items grouped in the order of the shop, suggestions from what
+you bought before, live on every phone in the household. No ads, no subscription, no cloud: the lists live in your
+Home Assistant.
 
-- **Several lists**, such as groceries, drugstore or hardware store. Shared with the household by default; a list
-  can be private to the person who made it.
-- **Categories in shop order:** items are grouped by section (vegetables, dairy, ...). Basket remembers each item's
-  category, so "milk" lands in dairy the next time too.
-- **Suggestions from history:** typing `mil` offers "milk" with its usual quantity; frequent items are one tap away.
-- **Live for everyone:** an item ticked off in the shop disappears from the other phones right away.
-- **Works offline:** shops often have no signal. The app opens from the phone's home screen without a connection,
-  shows the last state of the lists, and syncs the ticks when the connection is back.
-- **Normal Home Assistant to-do lists:** voice assistants, automations and the Home Assistant app keep working
-  with them.
+![Basket: a list grouped by shop sections, suggestions while typing, and the Slovak dark view](docs/screens.png)
+
+> Status: **work in progress, not released.** The integration and the dashboard card work. The shop app that
+> works offline is next (see *roadmap*).
+
+## features
+
+- **Several lists**, such as groceries, drugstore or a party. Shared with the household by default; a list can be
+  private to the person who made it.
+- **Sections in shop order:** items are grouped by section (fruit and vegetables, bakery, dairy, ...), in the order
+  you walk through the shop. Change the order, rename sections or add your own.
+- **Basket remembers:** each item's section and usual quantity. Type `milk` next week and it lands in dairy with
+  `2 l` again. A new item asks once for its section.
+- **Suggestions from history:** typing `mi` offers *Mineral water* and *Milk chocolate*, most bought first. Items
+  you buy often are one tap away.
+- **Quantities in the text:** `milk 2 l`, `eggs 10` or `2 kg potatoes` give name and quantity in one go.
+- **Live for everyone:** an item ticked off in the shop leaves the list on the other phones at once.
+- **Ticked items stay in the basket** until you clear them, so a wrong tap is undone with one more tap. Adding an
+  item that is in the basket puts it back on the list.
+- **Normal Home Assistant to-do lists:** each list is a to-do entity, so the to-do page, voice assistants
+  ("add bread to groceries") and automations keep working, and their changes show up in Basket.
+- **English and Slovak**, chosen from your Home Assistant language. Light and dark themes.
+
+| edit an item | sections in shop order | a new item asks for its section |
+|---|---|---|
+| ![Editing an item: name, quantity, section](docs/edit.png) | ![Sections with up and down buttons](docs/sections.png) | ![Section chips for a new item](docs/ask.png) |
+
+## install
+
+### HACS (custom repository)
+
+1. HACS > three dots > *Custom repositories*: add `https://github.com/naqoyqatsi83/ha-basket`, type
+   *Integration*.
+2. Download *Basket* and restart Home Assistant.
+3. *Settings > Devices & services > Add integration > Basket*. Name your first list.
+
+### manual
+
+Copy `custom_components/basket/` into the `custom_components/` folder of your Home Assistant config, restart, and
+add the integration as above.
+
+Home Assistant 2026.10 or newer.
+
+## the card
+
+The integration loads the card itself: no resource to add. Edit a dashboard, add a card, pick *Basket*, or:
+
+```yaml
+type: custom:basket-card
+```
+
+| option | default | meaning |
+|---|---|---|
+| `list` | | show only this list (its name), without the tabs |
+
+How to use it:
+
+- **Add:** type in the field and press Enter or `+`. Pick a suggestion with a tap or the arrow keys.
+- **Tick off:** tap the item. Ticked items go to *In the basket* at the bottom; *Clear* removes them.
+- **Edit:** the pencil opens name, quantity and section, and *Delete*.
+- **Lists and sections:** the three dots open the list (rename, private, delete) and its sections. `+` after the
+  tabs makes a new list.
+
+## Home Assistant's to-do lists
+
+Each list is a to-do entity (`todo.groceries` for a list called *Groceries*). The quantity is shown as the item's
+description. Items added by voice or by an automation get their section and quantity from Basket's memory.
+
+```yaml
+# example: put milk on the list when the fridge sensor says so
+action: todo.add_item
+target:
+  entity_id: todo.groceries
+data:
+  item: Milk
+```
+
+## privacy
+
+A private list is hidden from other people in Basket. Home Assistant has no per-user permissions on entities, so
+administrators still see it on Home Assistant's to-do page. It is not access control. The memory of item names
+(for suggestions) is shared by all lists.
+
+## roadmap
+
+1. ~~The integration: lists as to-do entities, storage, websocket commands.~~
+2. ~~The dashboard card: lists, sections, suggestions, ticking.~~
+3. **The shop app:** an installable web app (PWA) served by the integration. Opens from the phone's home screen
+   without a connection, shows the last state, queues ticks and new items and syncs them when the connection is
+   back. Logs in with the normal Home Assistant login.
+4. Section order per list (for different shops), import from Home Assistant's shopping list.
+5. Release on HACS.
 
 ## how it is built
 
 | part | what it does |
 |---|---|
-| integration (`custom_components/basket/`) | runs inside Home Assistant. Provides each list as a to-do entity, stores what to-do lists can't hold (item categories, shop order, purchase history, list owner and sharing) and offers it to the app over Home Assistant's websocket API |
-| shop app | an installable web app (PWA), served by the integration. Logs in with the normal Home Assistant login. Keeps the lists on the phone and queues changes while offline |
-| card | the same list UI as a dashboard card, for use at home |
+| integration (`custom_components/basket/`) | runs inside Home Assistant. Provides each list as a to-do entity, stores what to-do lists can't hold (sections, shop order, item memory, list owner and sharing) and offers it over Home Assistant's websocket API (`basket/...` commands) |
+| card (`frontend/basket-card.js`) | the list UI on dashboards; uses the dashboard's connection |
+| shop app | (coming) the same UI as an installable web app that works offline |
 
-One HACS integration installs all three.
+Every change carries the time it was made on the phone and an id made there, so a phone that was offline can send
+its changes later: the newest change of each field wins, and a deleted item stays deleted.
 
-**Privacy:** a private list is hidden from other people in Basket. Home Assistant has no per-user permissions on
-entities, so administrators still see it in Home Assistant's own to-do page. It is not access control.
+## development
+
+- `bash tests/run.sh` runs every check: ASCII, ruff, the integration tests (pytest-homeassistant-custom-component),
+  a syntax check of the JavaScript and the card tests in headless Chromium. Set up the Python environment once:
+  `uv venv -p 3.14 .venv && uv pip install -p .venv/bin/python -r requirements_test.txt`.
+- `demo/index.html` shows the card with made-up lists and a fake Home Assistant: serve the repo
+  (`python3 -m http.server`) and open `/demo/`. Options: `?lang=sk`, `dark=1`, `q=mi`, `sheet=item|cats|list|new`,
+  `live=1` (another phone ticks items).
+- `bash demo/make-screens.sh` rebuilds the pictures in `docs/` from the demo.
 
 ## license
 

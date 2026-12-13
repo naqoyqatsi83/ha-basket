@@ -4,6 +4,13 @@ Every command acts as the logged-in user: private lists of other users are
 not visible. Item changes may carry changed_at (milliseconds since the epoch,
 the time the change was made on the phone) and a client-made item id, so a
 phone can replay its offline queue safely.
+
+basket/subscribe sends events:
+  {"lists", "items", "categories", "memory"}  the full state, first
+  {"list": {...}, "items": [...]}              a list or its items changed
+  {"removed": list_id}                         a list is gone or now hidden
+  {"categories": [...]}                        categories or their order
+  {"memory": {key: entry or null}}             one remembered item name
 """
 
 from __future__ import annotations
@@ -19,13 +26,28 @@ import voluptuous as vol
 from .const import DOMAIN
 from .store import BasketError, BasketStore
 
-ItemDict = dict[str, Any]
+type Msg = dict[str, Any]
+type Handler = Callable[[HomeAssistant, websocket_api.ActiveConnection, Msg], None]
 
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register the commands."""
-    for command in (ws_lists, ws_subscribe, ws_add, ws_update, ws_tick, ws_delete):
+    for command in (
+        ws_lists,
+        ws_subscribe,
+        ws_list_create,
+        ws_list_update,
+        ws_list_delete,
+        ws_add,
+        ws_update,
+        ws_tick,
+        ws_delete,
+        ws_category_add,
+        ws_category_delete,
+        ws_category_order,
+        ws_forget,
+    ):
         websocket_api.async_register_command(hass, command)
 
 
@@ -35,13 +57,9 @@ def _store(hass: HomeAssistant) -> BasketStore:
     return entries[0].runtime_data
 
 
-def _handle_errors(
-    func: Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any]], None],
-) -> Callable[[HomeAssistant, websocket_api.ActiveConnection, dict[str, Any]], None]:
+def _handle_errors(func: Handler) -> Handler:
     @wraps(func)
-    def wrapper(
-        hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-    ) -> None:
+    def wrapper(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
         try:
             func(hass, connection, msg)
         except BasketError as err:
@@ -59,7 +77,7 @@ def _list_info(lst: dict[str, Any], user_id: str | None) -> dict[str, Any]:
     }
 
 
-def _item_info(item: ItemDict) -> ItemDict:
+def _item_info(item: dict[str, Any]) -> dict[str, Any]:
     return {key: item[key] for key in ("id", "name", "quantity", "category", "done", "done_at")}
 
 
@@ -68,74 +86,125 @@ def _snapshot(store: BasketStore, user_id: str | None) -> dict[str, Any]:
     return {
         "lists": [_list_info(lst, user_id) for lst in lists],
         "items": {lst["id"]: [_item_info(i) for i in store.items(lst["id"])] for lst in lists},
-        "categories": store.data["categories"],
+        "categories": store.categories,
+        "memory": store.data["memory"],
     }
 
 
 @websocket_api.websocket_command({vol.Required("type"): "basket/lists"})
 @_handle_errors
-def ws_lists(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Return all lists the user sees, with their items."""
+def ws_lists(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
+    """Return the full state the user sees (as the first subscribe event)."""
     connection.send_result(msg["id"], _snapshot(_store(hass), connection.user.id))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "basket/subscribe"})
 @_handle_errors
-def ws_subscribe(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
-    """Send the full state now and the changed list after every change.
-
-    Events: {"lists": [...], "items": {...}, "categories": [...]} first, then
-    {"list": {...}, "items": [...]} for each change of a visible list.
-    """
+def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
+    """Send the full state now and every change after it."""
     store = _store(hass)
     user_id = connection.user.id
 
+    def send(event: dict[str, Any]) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], event))
+
     @callback
-    def changed(list_id: str) -> None:
-        try:
-            lst = store.get_list(list_id, user_id)
-        except BasketError:
-            return
-        connection.send_message(
-            websocket_api.event_message(
-                msg["id"],
+    def changed(kind: str, key: str | None) -> None:
+        if kind == "categories":
+            send({"categories": store.categories})
+        elif kind == "memory" and key is not None:
+            send({"memory": {key: store.data["memory"].get(key)}})
+        elif kind == "list" and key is not None:
+            try:
+                lst = store.get_list(key, user_id)
+            except BasketError:
+                send({"removed": key})
+                return
+            send(
                 {
                     "list": _list_info(lst, user_id),
-                    "items": [_item_info(i) for i in store.items(list_id)],
-                },
+                    "items": [_item_info(i) for i in store.items(key)],
+                }
             )
-        )
 
     connection.subscriptions[msg["id"]] = store.async_add_listener(changed)
     connection.send_result(msg["id"])
-    connection.send_message(websocket_api.event_message(msg["id"], _snapshot(store, user_id)))
+    send(_snapshot(store, user_id))
+
+
+_NAME = vol.All(str, vol.Length(min=1, max=100))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/list/create",
+        vol.Required("name"): _NAME,
+        vol.Optional("private", default=False): bool,
+    }
+)
+@_handle_errors
+def ws_list_create(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Create a list owned by the user. Returns {"list": ...}."""
+    user_id = connection.user.id
+    lst = _store(hass).create_list(msg["name"], owner=user_id, private=msg["private"])
+    connection.send_result(msg["id"], {"list": _list_info(lst, user_id)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/list/update",
+        vol.Required("list_id"): str,
+        vol.Optional("name"): _NAME,
+        vol.Optional("private"): bool,
+    }
+)
+@_handle_errors
+def ws_list_update(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Rename a list or make it private or shared (owner only)."""
+    user_id = connection.user.id
+    lst = _store(hass).update_list(
+        msg["list_id"], name=msg.get("name"), private=msg.get("private"), user_id=user_id
+    )
+    connection.send_result(msg["id"], {"list": _list_info(lst, user_id)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/list/delete", vol.Required("list_id"): str}
+)
+@_handle_errors
+def ws_list_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Delete a list with its items."""
+    _store(hass).delete_list(msg["list_id"], user_id=connection.user.id)
+    connection.send_result(msg["id"])
 
 
 _CHANGE = {
     vol.Required("list_id"): str,
     vol.Optional("changed_at"): vol.All(int, vol.Range(min=1)),
 }
+_ITEM_NAME = vol.All(str, vol.Length(min=1, max=200))
+_QUANTITY = vol.All(str, vol.Length(max=50))
 
 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "basket/item/add",
         **_CHANGE,
-        vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
+        vol.Required("name"): _ITEM_NAME,
         vol.Optional("item_id"): vol.All(str, vol.Length(min=8, max=64)),
-        vol.Optional("quantity"): vol.All(str, vol.Length(max=50)),
+        vol.Optional("quantity"): _QUANTITY,
         vol.Optional("category"): vol.Any(None, str),
         vol.Optional("done", default=False): bool,
     }
 )
 @_handle_errors
-def ws_add(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
     """Add an item. Returns {"item": ...}, or {"item": null} if it was deleted."""
     item = _store(hass).add_item(
         msg["list_id"],
@@ -155,16 +224,14 @@ def ws_add(
         vol.Required("type"): "basket/item/update",
         **_CHANGE,
         vol.Required("item_id"): str,
-        vol.Optional("name"): vol.All(str, vol.Length(min=1, max=200)),
-        vol.Optional("quantity"): vol.All(str, vol.Length(max=50)),
+        vol.Optional("name"): _ITEM_NAME,
+        vol.Optional("quantity"): _QUANTITY,
         vol.Optional("category"): vol.Any(None, str),
         vol.Optional("done"): bool,
     }
 )
 @_handle_errors
-def ws_update(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_update(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
     """Change fields of an item. Returns {"item": ...} or {"item": null}."""
     fields = {k: msg[k] for k in ("name", "quantity", "category", "done") if k in msg}
     item = _store(hass).update_item(
@@ -186,9 +253,7 @@ def ws_update(
     }
 )
 @_handle_errors
-def ws_tick(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_tick(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
     """Tick an item off (or back on with done: false)."""
     item = _store(hass).update_item(
         msg["list_id"],
@@ -208,9 +273,57 @@ def ws_tick(
     }
 )
 @_handle_errors
-def ws_delete(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
     """Delete items."""
     _store(hass).delete_items(msg["list_id"], msg["item_ids"], user_id=connection.user.id)
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/category/add",
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
+        vol.Optional("category_id"): vol.All(str, vol.Length(min=1, max=64)),
+    }
+)
+@_handle_errors
+def ws_category_add(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Add a category, or rename one with category_id."""
+    cat = _store(hass).add_category(msg["name"], msg.get("category_id"))
+    connection.send_result(msg["id"], {"category": cat})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/category/delete", vol.Required("category_id"): str}
+)
+@_handle_errors
+def ws_category_delete(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Delete a category."""
+    _store(hass).delete_category(msg["category_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/category/order", vol.Required("order"): [str]}
+)
+@_handle_errors
+def ws_category_order(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Set the shop order of the categories."""
+    _store(hass).order_categories(msg["order"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "basket/memory/forget", vol.Required("name"): str}
+)
+@_handle_errors
+def ws_forget(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
+    """Remove a name from the suggestions."""
+    _store(hass).forget(msg["name"])
     connection.send_result(msg["id"])

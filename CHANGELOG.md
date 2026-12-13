@@ -13,6 +13,14 @@ All notable changes to this project are documented here, in the form of
   `basket/item/tick`, `basket/item/delete`. Changes carry a time stamp and an optional item id made on the phone,
   so an offline queue can be replayed safely (last write wins per field, deleted items stay deleted).
 - Tests with pytest-homeassistant-custom-component, ruff, `tests/run.sh` and CI.
+- Dashboard card `custom:basket-card`, loaded by the integration (no resource to add): list tabs, items grouped
+  by section in shop order, suggestions from history while typing, often bought items, quantities typed with the
+  name (`milk 2 l`), ticked items in a basket until cleared, item editor, sections (order, rename, add, delete),
+  new / rename / private / delete list. English and Slovak.
+- Websocket commands for lists (`basket/list/create`, `update`, `delete`), sections (`basket/category/add`,
+  `delete`, `order`) and `basket/memory/forget`; `basket/subscribe` also sends sections, the item memory and
+  removed lists. Default sections on a new install.
+- Demo page with made-up data and a fake hass, card tests in headless Chromium, README with screenshots.
 
 ### Changed
 

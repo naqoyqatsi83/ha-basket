@@ -4,8 +4,9 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): step 1 done (integration skeleton, tests green). Next: step 2, the card. The owner will
-test from HACS (private repo as custom repository).
+Status (2026-12-13): steps 1 and 2 done (integration, card, demo, README with screenshots; all checks green).
+Next: step 3, the PWA. The owner will test from HACS (private repo as custom repository) once `main` has a
+version: ask before merging to `main`.
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -50,6 +51,18 @@ or design.
   is stored as `\u` escapes in JSON files, so the repo stays ASCII.
 - Tests need Python 3.14.2+ (`uv venv -p 3.14 .venv`); `requirements_test.txt` pins
   pytest-homeassistant-custom-component to the newest release (HA 2026.10.4 at the time).
+- **Card (step 2):** `frontend/basket-ui.js` holds the whole UI as the class `BasketView` (the PWA will extend
+  it too); `basket-card.js` only connects it to the dashboard's `hass`. The integration serves `frontend/` at
+  `/basket_files/` and loads the card with `add_extra_js_url` (`?v=` hash of the files). The view shows the server
+  state plus a queue of pending changes (`applyOp`); a change leaves the queue when the server answers. Sheets are
+  a modal `<dialog>` and messages a popover, so they stay on screen on long cards. Typed text in an open sheet
+  survives re-renders. Section colors come from a fixed palette by position.
+- **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
+  renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
+  is sent to the UI, so suggestions are computed there (they will work offline).
+- **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);
+  `tests/card-test.html` uses it; `demo/make-screens.sh` rebuilds `docs/*.png`. README images are relative links
+  for now; at the first release switch them to absolute `raw/main` links (HACS shows the README inside HA).
 - Plain JavaScript, no build step if at all possible (like the owner's other cards); if a dependency is needed
   (the websocket library), vendor a pinned copy with its license, never load code from a CDN at runtime.
 

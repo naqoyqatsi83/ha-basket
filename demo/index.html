@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basket card demo</title>
+<style>
+  body { margin: 0; padding: 16px; background: #f2f3f5; font-family: system-ui, sans-serif; }
+  body.dark { background: #111214; --primary-text-color: #e8e8ec; --secondary-text-color: #9a9ba3;
+    --card-background-color: #1d1e22; --divider-color: #33343a; }
+  #box { max-width: 460px; margin: 0 auto; }
+  .bare { padding: 0; }
+</style></head>
+<body>
+<!--
+  The Basket card outside Home Assistant, with made-up lists and a fake hass.
+  URL options: lang=sk, dark=1, w=<px>, list=<name>, latency=<ms>,
+  q=<text typed into the entry>, sheet=item|cats|list|new, basket=1 (open "in the basket"),
+  ask=<item name> (show "section for" chips for that item), live=1 (another phone ticks items).
+-->
+<div id="box"></div>
+<script type="module">
+import "../custom_components/basket/frontend/basket-card.js";
+import { FakeHass } from "./fake-hass.js";
+
+const p = new URLSearchParams(location.search);
+if (p.get("dark")) document.body.classList.add("dark");
+if (p.get("w")) document.getElementById("box").style.maxWidth = p.get("w") + "px";
+try { localStorage.removeItem("basket-card:list"); } catch (e) {}
+
+const hass = new FakeHass({ language: p.get("lang") || "en", latency: +(p.get("latency") ?? 60) });
+const card = document.createElement("basket-card");
+card.setConfig(p.get("list") ? { type: "custom:basket-card", list: p.get("list") } : { type: "custom:basket-card" });
+card.hass = hass;
+document.getElementById("box").appendChild(card);
+window.hass = hass;
+window.card = card;
+
+// Set up a state for screenshots once the data is there.
+setTimeout(() => {
+  const state = card._state();
+  const list = card._currentList(state);
+  if (p.get("basket")) card._basketOpen = true;
+  if (p.get("ask")) {
+    const it = state.items[list.id].find((i) => i.name === p.get("ask"));
+    if (it) { hass.data.items[list.id].find((i) => i.id === it.id).category = null; card._askCat = it.id; hass.emitList(list.id); }
+  }
+  const sheet = p.get("sheet");
+  if (sheet === "item") card._sheet = { kind: "item", id: state.items[list.id][4].id };
+  else if (sheet) card._sheet = { kind: sheet };
+  if (p.get("q") !== null) {
+    card._input.value = p.get("q");
+    card._focused = true;
+  }
+  card._render();
+}, 300);
+
+if (p.get("live")) {
+  setInterval(() => {
+    const open = hass.data.items.groceries.filter((i) => !i.done);
+    if (open.length) hass.handle({ type: "basket/item/tick", list_id: "groceries", item_id: open[0].id });
+  }, 3000);
+}
+</script>
+</body></html>

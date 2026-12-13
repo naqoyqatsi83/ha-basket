@@ -21,7 +21,21 @@ from .const import SAVE_DELAY, STORAGE_KEY, STORAGE_VERSION, TOMBSTONE_DAYS
 
 ITEM_FIELDS = ("name", "quantity", "category", "done")
 
-Listener = Callable[[str], None]
+# listener(kind, key): kind "list" (key: list id; the list may be gone),
+# "categories" (key: None) or "memory" (key: memory key of an item name).
+Listener = Callable[[str, str | None], None]
+
+DEFAULT_CATEGORIES = (
+    "produce",
+    "bakery",
+    "dairy",
+    "meat",
+    "frozen",
+    "pantry",
+    "drinks",
+    "household",
+    "personal",
+)
 
 
 class BasketError(Exception):
@@ -69,14 +83,20 @@ class BasketStore:
             self.data = {**_empty(), **data}
 
     @callback
-    def _changed(self, list_id: str) -> None:
+    def _notify(self, kind: str, key: str | None = None) -> None:
         self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
         for listener in list(self._listeners):
-            listener(list_id)
+            listener(kind, key)
+
+    @callback
+    def _changed(self, list_id: str, item: dict[str, Any] | None = None) -> None:
+        self._notify("list", list_id)
+        if item is not None:
+            self._notify("memory", memory_key(item["name"]))
 
     @callback
     def async_add_listener(self, listener: Listener) -> Callable[[], None]:
-        """Call listener(list_id) after every change. Returns a remove function."""
+        """Call listener(kind, key) after every change. Returns a remove function."""
         self._listeners.append(listener)
         return lambda: self._listeners.remove(listener)
 
@@ -120,6 +140,113 @@ class BasketStore:
         self.data["deleted"][lst["id"]] = {}
         self._changed(lst["id"])
         return lst
+
+    @callback
+    def update_list(
+        self,
+        list_id: str,
+        *,
+        name: str | None = None,
+        private: bool | None = None,
+        user_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Rename a list or change its private flag (only its owner may)."""
+        lst = self.get_list(list_id, user_id)
+        if name is not None:
+            name = " ".join(str(name).split())
+            if not name:
+                raise BasketError("invalid", "The list name is empty")
+            lst["name"] = name
+        if private is not None and private != lst["private"]:
+            if private and lst["owner"] is None:
+                raise BasketError("invalid", "A list without an owner cannot be private")
+            if user_id is not None and lst["owner"] != user_id:
+                raise BasketError("forbidden", "Only the owner can change this")
+            lst["private"] = private
+        self._changed(list_id)
+        return lst
+
+    @callback
+    def delete_list(self, list_id: str, *, user_id: str | None = None) -> None:
+        """Delete a list with its items."""
+        lst = self.get_list(list_id, user_id)
+        if len(self.lists) == 1:
+            raise BasketError("invalid", "The last list cannot be deleted")
+        self.lists.remove(lst)
+        del self.data["items"][list_id]
+        del self.data["deleted"][list_id]
+        self._changed(list_id)
+
+    # categories
+
+    @property
+    def categories(self) -> list[dict[str, Any]]:
+        """All categories, in shop order. A default one has no name of its own:
+        the app shows it translated by its id."""
+        return self.data["categories"]
+
+    @callback
+    def add_default_categories(self) -> None:
+        """Add the default categories (on a new install)."""
+        known = {cat["id"] for cat in self.categories}
+        self.categories.extend(
+            {"id": cid, "name": None} for cid in DEFAULT_CATEGORIES if cid not in known
+        )
+        self._notify("categories")
+
+    @callback
+    def add_category(self, name: str, category_id: str | None = None) -> dict[str, Any]:
+        """Add a category at the end. A known id makes this a rename."""
+        name = " ".join(str(name).split())
+        if not name:
+            raise BasketError("invalid", "The category name is empty")
+        for cat in self.categories:
+            if cat["id"] == category_id:
+                cat["name"] = name
+                self._notify("categories")
+                return cat
+        cat = {"id": category_id or new_id(), "name": name}
+        self.categories.append(cat)
+        self._notify("categories")
+        return cat
+
+    @callback
+    def delete_category(self, category_id: str) -> None:
+        """Delete a category. Its items and memory entries lose it."""
+        cats = [cat for cat in self.categories if cat["id"] != category_id]
+        if len(cats) == len(self.categories):
+            return
+        self.data["categories"] = cats
+        for list_id, items in self.data["items"].items():
+            touched = False
+            for item in items:
+                if item["category"] == category_id:
+                    item["category"] = None
+                    touched = True
+            if touched:
+                self._changed(list_id)
+        for key, entry in self.data["memory"].items():
+            if entry.get("category") == category_id:
+                entry["category"] = None
+                self._notify("memory", key)
+        self._notify("categories")
+
+    @callback
+    def order_categories(self, order: list[str]) -> None:
+        """Put categories in the given order. Ids not given keep their place
+        after the given ones; unknown ids are ignored."""
+        by_id = {cat["id"]: cat for cat in self.categories}
+        first = [by_id[cid] for cid in dict.fromkeys(order) if cid in by_id]
+        rest = [cat for cat in self.categories if cat["id"] not in set(order)]
+        self.data["categories"] = first + rest
+        self._notify("categories")
+
+    @callback
+    def forget(self, name: str) -> None:
+        """Remove an item name from the memory (from the suggestions)."""
+        key = memory_key(name)
+        if self.data["memory"].pop(key, None) is not None:
+            self._notify("memory", key)
 
     # items
 
@@ -183,7 +310,7 @@ class BasketStore:
         if done:
             self._set_done(item, True, ts)
         self._remember(item)
-        self._changed(list_id)
+        self._changed(list_id, item)
         return item
 
     @callback
@@ -228,7 +355,7 @@ class BasketStore:
             changed = True
         if changed:
             self._remember(item)
-            self._changed(list_id)
+            self._changed(list_id, item)
         return item
 
     @callback

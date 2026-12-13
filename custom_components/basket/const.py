@@ -12,3 +12,6 @@ DEFAULT_LIST_NAME = "Shopping"
 # Deleted item ids are kept this long, so that a phone that was offline
 # cannot bring a deleted item back by replaying an old change.
 TOMBSTONE_DAYS = 30
+
+# The card and the shop app files are served here.
+FRONTEND_URL = "/basket_files"

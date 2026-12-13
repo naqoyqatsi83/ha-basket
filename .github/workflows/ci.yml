@@ -20,4 +20,5 @@ jobs:
           uv venv -p 3.14 .venv
           uv pip install -p .venv/bin/python -r requirements_test.txt
       - name: Tests
-        run: bash tests/run.sh
+        # Chrome is preinstalled on the runner, as are Node and Python.
+        run: CHROME=$(command -v google-chrome) bash tests/run.sh

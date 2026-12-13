@@ -128,3 +128,87 @@ async def test_delete_and_unknown_item(hass: HomeAssistant, entry, hass_ws_clien
         {"type": "basket/item/tick", "list_id": list_id, "item_id": "never-existed"}
     )
     assert (await client.receive_json())["error"]["code"] == "not_found"
+
+
+async def _call(client, **msg) -> dict:
+    await client.send_json_auto_id(msg)
+    return await client.receive_json()
+
+
+async def test_lists_create_rename_private_delete(
+    hass: HomeAssistant, entry, hass_ws_client, hass_admin_user: Any
+) -> None:
+    client = await hass_ws_client(hass)
+    msg = await _call(client, type="basket/list/create", name="Gifts", private=True)
+    lst = msg["result"]["list"]
+    assert lst["private"] is True and lst["mine"] is True
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.gifts") is not None
+
+    msg = await _call(client, type="basket/list/update", list_id=lst["id"], name="Presents")
+    assert msg["result"]["list"]["name"] == "Presents"
+
+    # Someone else cannot change the private flag of a shared list they don't own.
+    groceries = entry.runtime_data.lists[0]["id"]
+    msg = await _call(client, type="basket/list/update", list_id=groceries, private=True)
+    assert msg["error"]["code"] == "invalid"  # made by setup: no owner
+
+    msg = await _call(client, type="basket/list/delete", list_id=lst["id"])
+    assert msg["success"]
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.gifts") is None
+    msg = await _call(client, type="basket/list/delete", list_id=groceries)
+    assert msg["error"]["code"] == "invalid"  # the last list stays
+
+
+async def test_categories_and_memory_events(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "basket/subscribe"})
+    assert (await client.receive_json())["success"]
+    snapshot = (await client.receive_json())["event"]
+    assert snapshot["categories"][0] == {"id": "produce", "name": None}
+    assert snapshot["memory"] == {}
+    list_id = snapshot["lists"][0]["id"]
+
+    # New category, then the order.
+    cat = await _call(client, type="basket/category/add", name="Garden")
+    # The event comes before the result.
+    assert cat["event"]["categories"][-1]["name"] == "Garden"
+    cat = (await client.receive_json())["result"]["category"]
+    await client.send_json_auto_id({"type": "basket/category/order", "order": [cat["id"], "dairy"]})
+    event = (await client.receive_json())["event"]
+    assert [c["id"] for c in event["categories"][:3]] == [cat["id"], "dairy", "produce"]
+    assert (await client.receive_json())["success"]
+
+    # Adding an item sends the list and the memory entry.
+    await client.send_json_auto_id(
+        {"type": "basket/item/add", "list_id": list_id, "name": "Seeds", "category": cat["id"]}
+    )
+    assert (await client.receive_json())["event"]["items"][0]["name"] == "Seeds"
+    memory = (await client.receive_json())["event"]["memory"]
+    assert memory["seeds"]["category"] == cat["id"]
+    assert (await client.receive_json())["success"]
+
+    # Deleting the category clears it from the item and the memory.
+    await client.send_json_auto_id({"type": "basket/category/delete", "category_id": cat["id"]})
+    assert (await client.receive_json())["event"]["items"][0]["category"] is None
+    assert (await client.receive_json())["event"]["memory"]["seeds"]["category"] is None
+    assert cat["id"] not in [c["id"] for c in (await client.receive_json())["event"]["categories"]]
+    assert (await client.receive_json())["success"]
+
+    await client.send_json_auto_id({"type": "basket/memory/forget", "name": "SEEDS"})
+    assert (await client.receive_json())["event"] == {"memory": {"seeds": None}}
+    assert (await client.receive_json())["success"]
+
+
+async def test_list_made_private_is_removed_for_others(
+    hass: HomeAssistant, entry, hass_ws_client
+) -> None:
+    store = entry.runtime_data
+    lst = store.create_list("Shared one", owner="someone-else")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "basket/subscribe"})
+    await client.receive_json()
+    await client.receive_json()
+    store.update_list(lst["id"], private=True, user_id="someone-else")
+    assert (await client.receive_json())["event"] == {"removed": lst["id"]}
