@@ -120,6 +120,40 @@ async function run() {
 
   ok(customElements.get("basket-app").prototype.showAppLink === false, "the shop app shows no link to itself");
 
+  // --- pictures kept on the phone for the shop without signal (#5) ---
+  {
+    const proto = customElements.get("basket-app").prototype;
+    let net = true;
+    const fetched = [];
+    // Cache Storage does not answer under headless virtual time: a stand-in with the same methods (the real one is
+    // checked in a real Home Assistant, dev/README.md)
+    const store = new Map();
+    const cache = {
+      match: async (k) => store.get(String(k)),
+      put: async (k, r) => { store.set(String(k), r); },
+      keys: async () => [...store.keys()].map((url) => ({ url })),
+      delete: async (req) => store.delete(req.url),
+    };
+    const fake = { _imageCache: async () => cache, _backend: { fetch: async (p) => {
+      fetched.push(p);
+      if (!net) throw new TypeError("Failed to fetch");
+      return new Response(new Blob(["pic"], { type: "image/jpeg" }));
+    } } };
+    const b1 = await proto.loadImage.call(fake, "x.jpg");
+    ok(await b1.text() === "pic" && fetched[0] === "/api/basket/image/x.jpg", "picture fetched from Home Assistant");
+    net = false;
+    const b2 = await proto.loadImage.call(fake, "x.jpg");
+    ok(await b2.text() === "pic" && fetched.length === 1, "offline: the picture from the phone");
+    const wanted = [];
+    await proto._keepImages.call({
+      _server: { memory: { milk: { name: "Milk", image: "y.jpg" }, eggs: { name: "Eggs", image: "z.jpg" } },
+        items: { l1: [{ name: "Milk", done: false }, { name: "Eggs", done: true }] } },
+      _imageSrc: (id) => wanted.push(id),
+      _imageCache: async () => cache,
+    });
+    ok(wanted.join() === "y.jpg" && store.size === 0, "pictures of open items fetched ahead, unused ones dropped");
+  }
+
   // --- the websocket client ---
   const hass2 = new FakeHass({ latency: 1 });
   const auth = { tokens: { access_token: "A1" }, accessToken: async () => auth.tokens.access_token, logout() { auth.out = true; } };

@@ -326,6 +326,48 @@ async function run() {
     sheet.querySelector('[data-act="close"]').click();
     await wait(30);
 
+    // pictures: a thumbnail on the row, large on a tap, added and removed in the item editor (#5)
+    const rowOf = (name) => [...root.querySelectorAll(".body .item")].find((r) => r.querySelector(".name").textContent === name);
+    await wait(150);
+    ok(rowOf("Coffee beans").querySelector(".thumb img") && !rowOf("Cucumber").querySelector(".thumb"), "thumbnail only on the item with a picture");
+    rowOf("Coffee beans").querySelector(".thumb").click();
+    await wait(30);
+    ok(sheet.querySelector(".picbig img") && sheet.querySelector("h3").textContent.startsWith("Coffee beans"), "tap: the picture large");
+    sheet.querySelector(".picbig").click();
+    await wait(30);
+    ok(!sheet.open, "a tap on it closes it");
+    const cucumber = g().find((i) => i.name === "Cucumber");
+    root.querySelector(`[data-edit="${cucumber.id}"]`).click();
+    await wait(30);
+    ok(sheet.querySelector("[data-picfile]") && !sheet.querySelector('[data-act="picdel"]'), "editor: add a picture");
+    const big = document.createElement("canvas");
+    big.width = 2000; big.height = 1000;
+    big.getContext("2d").fillRect(0, 0, 50, 50);
+    const file = new File([await new Promise((r) => big.toBlob(r, "image/png"))], "photo.png", { type: "image/png" });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    // createImageBitmap does not finish under headless virtual time: shrink with a canvas here (the real one is
+    // checked in a real Home Assistant, dev/README.md)
+    card.shrinkImage = async (f) => {
+      const c = document.createElement("canvas");
+      c.width = 1024; c.height = 512;
+      return new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+    };
+    const picInput = sheet.querySelector("[data-picfile]");
+    picInput.files = dt.files;
+    picInput.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let k = 0; k < 60 && (!card._sheet || card._sheet.uploading); k++) await wait(50);
+    await wait(100);
+    const sent = hass.images.get(hass.data.memory.cucumber.image);
+    ok(sent && sent.type === "image/jpeg", "sent as JPEG");
+    ok(sheet.querySelector(".picrow .pic img") && sheet.querySelector('[data-act="picdel"]') && rowOf("Cucumber").querySelector(".thumb img"), "shown in the editor and on the row");
+    sheet.querySelector('[data-act="picdel"]').click();
+    ok(!rowOf("Cucumber").querySelector(".thumb"), "removed at once");
+    await wait(150);
+    ok(!hass.data.memory.cucumber.image && hass.images.size === 1, "and on the server");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
     ok(canvas.hidden, "no snow by default");

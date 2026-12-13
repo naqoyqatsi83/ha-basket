@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import app, websocket
+from . import app, images, websocket
 from .const import (
     CONF_LIST_NAME,
     CONF_SIDEBAR,
@@ -44,6 +44,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[DOMAIN] = version
     if hass.http is not None:
         await app.async_register(hass, folder / "app", version)
+        images.async_register(hass)
     if "frontend" in hass.config.components:
         # Load the card on every dashboard: no resource to add.
         add_extra_js_url(hass, f"{FRONTEND_URL}/basket-card.js?v={version}")
@@ -67,6 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BasketConfigEntry) -> bo
         store.add_default_categories()
         store.create_list(entry.data.get(CONF_LIST_NAME) or DEFAULT_LIST_NAME)
     entry.runtime_data = store
+    await images.async_cleanup(hass, store.images)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if entry.options.get(CONF_SIDEBAR, True) and "frontend" in hass.config.components:
         # Basket as its own page in the sidebar, for every user.
