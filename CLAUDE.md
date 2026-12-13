@@ -6,11 +6,10 @@ integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
 Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app), step 4 done (import, section order per list; demo, README with
 screenshots; all checks green). The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged
-for testing from HACS (custom repository, no release yet). `.github/workflows/validate.yml` runs HACS validation
+for testing from HACS (custom repository; releases since v0.1.0). `.github/workflows/validate.yml` runs HACS validation
 and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
-then step 5: v0.1.0 is prepared (manifest
-version, CHANGELOG section, absolute README images); the tag `v0.1.0` and the GitHub release wait for the
-owner's OK (`gh release create v0.1.0 --target main`, notes from the CHANGELOG section).
+step 5 done: v0.1.0 released on GitHub
+(2026-12-13, tag on `main`, notes from the CHANGELOG section). Next releases the same way, each with the owner's OK.
 
 ## requirements (from the owner, 2026-12-13)
 
