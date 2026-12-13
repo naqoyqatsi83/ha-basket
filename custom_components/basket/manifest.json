@@ -1,6 +1,13 @@
 {
   "domain": "basket",
   "name": "Basket",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "categories": [
+    "productivity_information.shopping_groceries",
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@naqoyqatsi83"
   ],
@@ -15,8 +22,5 @@
   "issue_tracker": "https://github.com/naqoyqatsi83/ha-basket/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.0.1",
-  "after_dependencies": [
-    "frontend"
-  ]
+  "version": "0.0.1"
 }
