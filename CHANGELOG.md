@@ -20,6 +20,10 @@ All notable changes to this project are documented here, in the form of
 - Websocket commands for lists (`basket/list/create`, `update`, `delete`), sections (`basket/category/add`,
   `delete`, `order`) and `basket/memory/forget`; `basket/subscribe` also sends sections, the item memory and
   removed lists. Default sections on a new install.
+- Adding an item: its section (one scrollable row, "Other" first) and its quantity (`-` / `+`, unit pcs, kg, g,
+  l) under the field, filled in from the memory; a suggestion fills them instead of adding at once. The item
+  editor has the same quantity buttons. Quantities are stored as text (`2 pcs`, `0.5 kg`); pcs shows as `ks` in
+  Slovak.
 - Sidebar page *Basket* (like the to-do lists), on by default, can be turned off in the integration's options.
   On wide screens (the page or a big card) the lists are a column on the left.
 - Demo page with made-up data and a fake hass, card tests in headless Chromium, README with screenshots.

@@ -30,7 +30,7 @@ shot suggest "q=mi"
 shot dark "lang=sk&dark=1&basket=1"
 shot edit "sheet=item"
 shot sections "sheet=cats"
-shot ask "ask=Batteries%20AA&q="
+shot add "q=Mozzarella"
 
 "$IM" "$tmp/list-r.png" "$tmp/suggest-r.png" "$tmp/dark-r.png" -background none +smush 40 \
   -bordercolor none -border 24 -strip docs/screens.png
@@ -39,5 +39,5 @@ shot ask "ask=Batteries%20AA&q="
   --window-size=1200,720 --virtual-time-budget=3000 --screenshot="$tmp/panel.png" \
   "http://127.0.0.1:$PORT/demo/?panel=1" >/dev/null 2>&1
 "$IM" "$tmp/panel.png" -strip docs/panel.png
-for n in edit sections ask; do "$IM" "$tmp/$n-r.png" -strip "docs/$n.png"; done
+for n in edit sections add; do "$IM" "$tmp/$n-r.png" -strip "docs/$n.png"; done
 ls -la docs

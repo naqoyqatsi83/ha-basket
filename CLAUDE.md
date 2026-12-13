@@ -64,6 +64,12 @@ or design.
   `BasketView` adds the class `wide` from 700 px (panel 760 px): lists become a left column, the list title with its
   menu sits above the items. Width is measured on connect and by a ResizeObserver (which headless Chromium with
   virtual time does not fire).
+- **Adding (owner's wish, 2026-12-13: section and quantity when adding, but less than Lister's full form):** a
+  composer under the field while typing: section chips in one row ("Other" first) and `-` amount `+` with units
+  pcs/kg/g/l (`parseQty`, `formatQty`, `stepQty`, `convertQty`). It follows the memory until the user picks
+  (`catSet`, `qtySet`). Suggestions are inline and fill the composer; "often bought" chips still add at once.
+  Quantity stays free text in the store (`2 pcs`, `0.5 kg`, or anything such as `6x 1.5 l`); the UI translates
+  `pcs`. Buttons under the field keep the focus in it (mousedown preventDefault), so the phone keyboard stays.
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
   renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).

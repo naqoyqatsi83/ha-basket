@@ -14,7 +14,7 @@
   URL options: lang=sk, dark=1, w=<px>, list=<name>, latency=<ms>,
   panel=1 (the sidebar page instead of the card; narrow=1 as on a phone),
   q=<text typed into the entry>, sheet=item|cats|list|new, basket=1 (open "in the basket"),
-  ask=<item name> (show "section for" chips for that item), live=1 (another phone ticks items).
+  live=1 (another phone ticks items).
 -->
 <div id="box"></div>
 <script type="module">
@@ -43,10 +43,6 @@ setTimeout(() => {
   const state = card._state();
   const list = card._currentList(state);
   if (p.get("basket")) card._basketOpen = true;
-  if (p.get("ask")) {
-    const it = state.items[list.id].find((i) => i.name === p.get("ask"));
-    if (it) { hass.data.items[list.id].find((i) => i.id === it.id).category = null; card._askCat = it.id; hass.emitList(list.id); }
-  }
   const sheet = p.get("sheet");
   if (sheet === "item") card._sheet = { kind: "item", id: state.items[list.id][4].id };
   else if (sheet) card._sheet = { kind: sheet };
