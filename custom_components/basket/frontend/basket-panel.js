@@ -3,7 +3,8 @@
 // sidebar"). Same UI as the card; on wide screens the lists are a column on
 // the left.
 
-import { BasketView } from "./basket-ui.js";
+// The UI file with the same ?v= as this one (see basket-ui.js).
+const { BasketView } = await import(`./basket-ui.js${new URL(import.meta.url).search}`);
 
 const NAME = new URL(import.meta.url).searchParams.get("name") || "basket-panel";
 

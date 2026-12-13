@@ -8,7 +8,9 @@
 // ("pending"); what it shows is the server state with the pending changes
 // applied on top. The shop app will keep that queue while offline.
 
-import { translate } from "./basket-i18n.js";
+// The texts come with the same ?v= as this file, so a browser never mixes an
+// old cached file with a new one after an update.
+const { translate } = await import(`./basket-i18n.js${new URL(import.meta.url).search}`);
 
 const css = `
 :host { display: block; --b-accent: var(--basket-accent, #2f8a5f); --b-on-accent: #fff;
@@ -313,6 +315,15 @@ export class BasketView extends HTMLElement {
   get wideFrom() { return 700; }
 
   connectedCallback() {
+    // Home Assistant may set hass, narrow or panel before this element is defined (the module loads
+    // asynchronously). Such values hide the class setters as own properties: set them again.
+    for (const prop of ["hass", "narrow", "panel"]) {
+      if (Object.prototype.hasOwnProperty.call(this, prop)) {
+        const value = this[prop];
+        delete this[prop];
+        this[prop] = value;
+      }
+    }
     this._resubscribe();
     this._render();
     // Wide or not: measured now, and again whenever the size changes.
@@ -520,6 +531,7 @@ export class BasketView extends HTMLElement {
       const s = this._suggestions();
       if (this._hi >= 0 && s[this._hi]) this._pickSuggestion(s[this._hi]);
       else if (input.value.trim()) this._addFromComposer();
+      else input.focus(); // + on an empty field: start a new item (field, section, quantity)
       this._hi = -1;
       this._render();
     });
@@ -598,7 +610,8 @@ export class BasketView extends HTMLElement {
   /** Under the field while typing: the section (one scrollable row) and the quantity. */
   _renderComposer(state) {
     const box = this.shadowRoot.querySelector(".composer");
-    const typing = !!(state && this._input && this._input.value.trim() && this._currentList(state));
+    // Shown while the field has the focus or text: the new item being made.
+    const typing = !!(state && this._input && (this._input.value.trim() || this._focused) && this._currentList(state));
     box.hidden = !typing;
     if (!typing) { box.innerHTML = ""; return; }
     const d = this._syncDraft();
