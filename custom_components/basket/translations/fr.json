@@ -21,10 +21,12 @@
       "init": {
         "title": "Options de Basket",
         "data": {
-          "sidebar": "Afficher Basket dans la barre latérale"
+          "sidebar": "Afficher Basket dans la barre latérale",
+          "title": "Titre dans la barre latérale"
         },
         "data_description": {
-          "sidebar": "Une page Basket pour chaque utilisateur, à côté des tableaux de bord. La carte fonctionne dans tous les cas."
+          "sidebar": "Une page Basket pour chaque utilisateur, à côté des tableaux de bord. La carte fonctionne dans tous les cas.",
+          "title": "Vide : selon la langue de Home Assistant ({default})."
         }
       }
     }

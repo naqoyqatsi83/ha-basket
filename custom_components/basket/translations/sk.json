@@ -21,10 +21,12 @@
       "init": {
         "title": "Nastavenia Basketu",
         "data": {
-          "sidebar": "Zobraziť Basket v bočnom paneli"
+          "sidebar": "Zobraziť Basket v bočnom paneli",
+          "title": "Názov v bočnom paneli"
         },
         "data_description": {
-          "sidebar": "Stránka Basket pre každého používateľa, vedľa dashboardov. Karta funguje tak či tak."
+          "sidebar": "Stránka Basket pre každého používateľa, vedľa dashboardov. Karta funguje tak či tak.",
+          "title": "Prázdne: podľa jazyka Home Assistantu ({default})."
         }
       }
     }

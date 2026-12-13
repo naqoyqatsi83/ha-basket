@@ -46,9 +46,26 @@ async def test_options_sidebar(hass: HomeAssistant, entry) -> None:
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert result["data_schema"]({}) == {"sidebar": True}
+    assert result["description_placeholders"] == {"default": "Basket"}  # HA in English
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"sidebar": False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options == {"sidebar": False}
+
+
+async def test_options_own_title(hass: HomeAssistant, entry) -> None:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"sidebar": True, "title": "  Our   shopping "}
+    )
+    await hass.async_block_till_done()
+    assert entry.options == {"sidebar": True, "title": "Our shopping"}
+    # Emptied again: the title follows Home Assistant's language.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"sidebar": True, "title": " "}
+    )
+    await hass.async_block_till_done()
+    assert entry.options == {"sidebar": True}

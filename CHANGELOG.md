@@ -63,6 +63,8 @@ All notable changes to this project are documented here, in the form of
   *2 changes*; Slovak *1 zmena, 2 zmeny, 5 zmien*). New languages: Czech, Chinese (simplified), Dutch, French,
   German, Italian, Polish, Portuguese, Spanish and Ukrainian, also for the setup dialog. Dates, decimal marks and
   A to Z follow the language; typed words for pieces (`Stk`, `szt`, `pz`...) are understood.
+- The sidebar title follows Home Assistant's language (*Einkaufskorb* in German), or an own title set in the
+  options.
 
 ### Fixed
 

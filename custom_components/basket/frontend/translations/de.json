@@ -104,5 +104,6 @@
   "cat.pantry": "Vorräte",
   "cat.drinks": "Getränke",
   "cat.household": "Haushalt",
-  "cat.personal": "Drogerie"
+  "cat.personal": "Drogerie",
+  "sidebar_title": "Einkaufskorb"
 }

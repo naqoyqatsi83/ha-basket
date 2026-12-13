@@ -21,10 +21,12 @@
       "init": {
         "title": "Basket-opties",
         "data": {
-          "sidebar": "Basket in de zijbalk tonen"
+          "sidebar": "Basket in de zijbalk tonen",
+          "title": "Titel in de zijbalk"
         },
         "data_description": {
-          "sidebar": "Een Basket-pagina voor elke gebruiker, naast de dashboards. De kaart werkt hoe dan ook."
+          "sidebar": "Een Basket-pagina voor elke gebruiker, naast de dashboards. De kaart werkt hoe dan ook.",
+          "title": "Leeg: volgens de taal van Home Assistant ({default})."
         }
       }
     }

@@ -21,10 +21,12 @@
       "init": {
         "title": "Basket options",
         "data": {
-          "sidebar": "Show Basket in the sidebar"
+          "sidebar": "Show Basket in the sidebar",
+          "title": "Title in the sidebar"
         },
         "data_description": {
-          "sidebar": "A Basket page for every user, next to the dashboards. The card works either way."
+          "sidebar": "A Basket page for every user, next to the dashboards. The card works either way.",
+          "title": "Empty: from Home Assistant's language ({default})."
         }
       }
     }

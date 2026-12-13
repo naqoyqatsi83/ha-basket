@@ -79,6 +79,10 @@ Home Assistant 2026.10 or newer.
 services > Basket > Configure* and turn off *Show Basket in the sidebar*; the card keeps working. Each user can
 also hide it from their own sidebar: profile > *Change the order and hide items from the sidebar*.
 
+Its title follows the language in Home Assistant's general settings (for example *Einkaufskorb* in German); Home
+Assistant shows one title for all users. For your own title, type it in the same options; empty the field to go
+back.
+
 ## the card
 
 The integration loads the card itself: no resource to add. Edit a dashboard, add a card, pick *Basket*, or:

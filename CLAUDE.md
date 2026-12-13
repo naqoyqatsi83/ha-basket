@@ -55,7 +55,9 @@ or design.
   app's service worker. Plural forms via `Intl.PluralRules` (`{"one": ..., "few": ..., "other": ...}`). Dates,
   decimal marks and A to Z follow the language (`_locale`, `_num`). Typed piece words of all languages are read
   as `pcs` (`PIECE_WORDS`). HA's own `translations/` (setup dialog) has the same languages.
-  `tests/test_frontend.py` checks keys, placeholders and the language lists.
+  `tests/test_frontend.py` checks keys, placeholders and the language lists. The sidebar title is one for all
+  users (HA shows a custom panel's title as it is): `titles.py` takes `sidebar_title` from the translation file
+  of HA's language (`hass.config.language`); option `title` overrides it.
 - Tests need Python 3.14.2+ (`uv venv -p 3.14 .venv`); `requirements_test.txt` pins
   pytest-homeassistant-custom-component to the newest release (HA 2026.10.4 at the time).
 - **Card (step 2):** `frontend/basket-ui.js` holds the whole UI as the class `BasketView` (the PWA will extend

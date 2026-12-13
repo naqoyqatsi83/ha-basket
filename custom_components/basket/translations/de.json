@@ -21,10 +21,12 @@
       "init": {
         "title": "Basket-Optionen",
         "data": {
-          "sidebar": "Basket in der Seitenleiste anzeigen"
+          "sidebar": "Basket in der Seitenleiste anzeigen",
+          "title": "Titel in der Seitenleiste"
         },
         "data_description": {
-          "sidebar": "Eine Basket-Seite für alle Benutzer, neben den Dashboards. Die Karte funktioniert so oder so."
+          "sidebar": "Eine Basket-Seite für alle Benutzer, neben den Dashboards. Die Karte funktioniert so oder so.",
+          "title": "Leer: nach der Sprache von Home Assistant ({default})."
         }
       }
     }
