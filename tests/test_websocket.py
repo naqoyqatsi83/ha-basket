@@ -71,6 +71,7 @@ async def test_private_list_of_other_user_hidden(
         "id": mine["id"],
         "name": "Mine",
         "private": True,
+        "sort": "added",
         "mine": True,
         "created": mine["created"],
         "changed": lists[1]["changed"],
@@ -309,3 +310,16 @@ async def test_list_order(hass: HomeAssistant, entry, hass_ws_client, hass_admin
     assert (await client.receive_json())["event"] == {"order": [mine["id"], first]}
     assert (await client.receive_json())["success"]
     assert [lst["id"] for lst in store.lists] == [mine["id"], other["id"], first]
+
+
+async def test_list_sort(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    """A list keeps its item order (as added, or A to Z); anyone who sees it may change it."""
+    first = entry.runtime_data.lists[0]["id"]
+    client = await hass_ws_client(hass)
+    msg = await _call(client, type="basket/lists")
+    assert msg["result"]["lists"][0]["sort"] == "added"
+    msg = await _call(client, type="basket/list/update", list_id=first, sort="name")
+    assert msg["result"]["list"]["sort"] == "name"
+    assert entry.runtime_data.lists[0]["sort"] == "name"
+    msg = await _call(client, type="basket/list/update", list_id=first, sort="price")
+    assert not msg["success"]

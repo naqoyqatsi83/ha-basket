@@ -20,6 +20,7 @@ from homeassistant.helpers.storage import Store
 from .const import SAVE_DELAY, STORAGE_KEY, STORAGE_VERSION, TOMBSTONE_DAYS
 
 ITEM_FIELDS = ("name", "quantity", "category", "done")
+SORTS = ("added", "name")  # order of open items within a section: as added, or A to Z
 
 # listener(kind, key): kind "list" (key: list id; the list may be gone),
 # "categories" (key: None) or "memory" (key: memory key of an item name).
@@ -152,9 +153,10 @@ class BasketStore:
         *,
         name: str | None = None,
         private: bool | None = None,
+        sort: str | None = None,
         user_id: str | None = None,
     ) -> dict[str, Any]:
-        """Rename a list or change its private flag (only its owner may)."""
+        """Rename a list, set its item order, or change its private flag (owner only)."""
         lst = self.get_list(list_id, user_id)
         if name is not None:
             name = " ".join(str(name).split())
@@ -167,6 +169,10 @@ class BasketStore:
             if user_id is not None and lst["owner"] != user_id:
                 raise BasketError("forbidden", "Only the owner can change this")
             lst["private"] = private
+        if sort is not None:
+            if sort not in SORTS:
+                raise BasketError("invalid", f"Unknown sort {sort}")
+            lst["sort"] = sort
         self._changed(list_id)
         return lst
 
