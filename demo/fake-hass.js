@@ -57,7 +57,7 @@ export function demoData() {
 export const FIELDS = {
   "basket/category/add": ["category_id", "name"],
   "basket/category/delete": ["category_id"],
-  "basket/category/order": ["order"],
+  "basket/category/order": ["list_id", "order"],
   "basket/item/add": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
   "basket/item/delete": ["changed_at", "item_ids", "list_id"],
   "basket/item/tick": ["changed_at", "done", "item_id", "list_id"],
@@ -274,6 +274,12 @@ export class FakeHass {
       }
       case "basket/category/delete":
         d.categories = d.categories.filter((c) => c.id !== msg.category_id);
+        for (const lst of d.lists) {
+          if (lst.category_order && lst.category_order.includes(msg.category_id)) {
+            lst.category_order = lst.category_order.filter((id) => id !== msg.category_id);
+            this.emitList(lst.id);
+          }
+        }
         for (const [id, list] of Object.entries(d.items)) {
           if (list.some((i) => i.category === msg.category_id)) {
             list.forEach((i) => { if (i.category === msg.category_id) i.category = null; });
@@ -289,6 +295,14 @@ export class FakeHass {
         return null;
       }
       case "basket/category/order": {
+        if (msg.list_id) {
+          const lst = d.lists.find((l) => l.id === msg.list_id);
+          if (!lst) throw { code: "not_found", message: "No list" };
+          if (msg.order === null) delete lst.category_order;
+          else lst.category_order = [...new Set(msg.order)].filter((id) => d.categories.some((c) => c.id === id));
+          this.emitList(lst.id);
+          return null;
+        }
         const pos = new Map(msg.order.map((id, n) => [id, n]));
         d.categories.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
         this.emit({ categories: d.categories });

@@ -136,5 +136,7 @@
     "few": "{n} już były na liście.",
     "many": "{n} już było na liście.",
     "other": "{n} już było na liście."
-  }
+  },
+  "own_order": "Własna kolejność dla {list} (inny sklep)",
+  "sections_note_own": "W kolejności, w jakiej chodzisz po sklepie tej listy. Nazwy i nowe działy są wspólne dla wszystkich list; dotknij nazwy, aby ją zmienić."
 }

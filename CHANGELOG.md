@@ -56,6 +56,9 @@ All notable changes to this project are documented here, in the form of
 - The card and the sidebar page keep changes made while Home Assistant's connection is down and send them when
   it is back, with the same status line.
 
+- Section order per list: *Sections* > *Own order for this list* (another shop). Names, colors and new sections
+  stay shared by all lists; switching it off goes back to the shared order (`basket/category/order` with
+  `list_id`, `order: null` drops it).
 - *Import* in the list menu: copies the open items of another to-do list of Home Assistant (such as the built-in
   shopping list) into a Basket list; items already there are skipped, ticked ones become suggestions, the other
   list is not changed (websocket `basket/import/sources`, `basket/import`, using the `todo.get_items` action).

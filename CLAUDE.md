@@ -4,11 +4,11 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app), step 4: import done, section order per list to do (demo, README with
+Status (2026-12-13): steps 1 to 3 done (integration, card and sidebar page, shop app), step 4 done (import, section order per list; demo, README with
 screenshots; all checks green). The repo is public since 2026-12-13 (the owner's decision). `main` = `dev` merged
 for testing from HACS (custom repository, no release yet). `.github/workflows/validate.yml` runs HACS validation
 and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
-then step 4.
+then step 5 (release, only with the owner's OK).
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -98,7 +98,9 @@ or design.
   synchronous, so nothing is lost when the app is closed at once), not IndexedDB as first planned. Language from
   the phone. Checked in a real HA 2026.12.2: login, HA stopped, tick and add, app reopened offline, HA back, sync.
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
-  renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
+  renamed or new ones carry a name. A list may have its own order (`category_order`: ids, None = the shared order of `categories`); ids
+  missing from it come after, in the shared order; a section keeps its color (from the shared position) in all
+  lists. The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).
 - **Pictures (#5, 2026-12-13):** `images.py`. A picture belongs to the memory entry (`image`: file name
   `<uuid hex>.jpg|png|webp`), in `.storage/basket_images/` (in backups). Upload and download by HTTP with HA auth
@@ -124,7 +126,7 @@ or design.
 3. The PWA: auth, service worker, IndexedDB cache and offline queue, install on the home screen.
 4. Private lists (done), import from the built-in shopping list or any to-do entity (done 2026-12-13: list menu >
    Import, via `todo.get_items`; open items added unless an open item of that name is there, done ones only
-   remembered, the source is never changed), category order per list (to do).
+   remembered, the source is never changed), category order per list (done 2026-12-13).
 5. README with pictures, `hacs.json`, CHANGELOG, CI (tests, hassfest, HACS validation once public), v0.1.0.
 
 ## conventions

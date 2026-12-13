@@ -122,5 +122,7 @@
   "import_skipped": {
     "one": "{n} était déjà sur la liste.",
     "other": "{n} étaient déjà sur la liste."
-  }
+  },
+  "own_order": "Ordre propre pour {list} (autre magasin)",
+  "sections_note_own": "Dans l'ordre où vous parcourez le magasin de cette liste. Les noms et les nouveaux rayons sont communs à toutes les listes ; touchez un nom pour le renommer."
 }

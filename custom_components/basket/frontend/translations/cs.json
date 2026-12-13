@@ -129,5 +129,7 @@
     "one": "{n} už v seznamu byla.",
     "few": "{n} už v seznamu byly.",
     "other": "{n} už v seznamu bylo."
-  }
+  },
+  "own_order": "Vlastní pořadí pro {list} (jiný obchod)",
+  "sections_note_own": "V pořadí, v jakém procházíte obchodem tohoto seznamu. Názvy a nové sekce jsou společné pro všechny seznamy; klepnutím na název ho přejmenujete."
 }
