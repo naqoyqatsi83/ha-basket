@@ -67,7 +67,14 @@ async def test_private_list_of_other_user_hidden(
     await client.send_json_auto_id({"type": "basket/lists"})
     lists = (await client.receive_json())["result"]["lists"]
     assert [lst["name"] for lst in lists] == ["Groceries", "Mine"]
-    assert lists[1] == {"id": mine["id"], "name": "Mine", "private": True, "mine": True}
+    assert lists[1] == {
+        "id": mine["id"],
+        "name": "Mine",
+        "private": True,
+        "mine": True,
+        "created": mine["created"],
+        "changed": lists[1]["changed"],
+    }
 
     await client.send_json_auto_id(
         {"type": "basket/item/add", "list_id": private["id"], "name": "Socks"}
@@ -257,3 +264,32 @@ async def test_delete_with_changed_at(hass: HomeAssistant, entry, hass_ws_client
     )
     assert (await client.receive_json())["success"]
     assert store.items(list_id) == []
+
+
+async def test_dates_and_who(hass: HomeAssistant, entry, hass_ws_client, hass_admin_user) -> None:
+    """Items carry when and by whom they were added and their last change; lists their dates."""
+    client = await hass_ws_client(hass)
+    store = entry.runtime_data
+    list_id = store.lists[0]["id"]
+    await client.send_json_auto_id(
+        {"type": "basket/item/add", "list_id": list_id, "name": "Milk", "changed_at": 1000}
+    )
+    item = (await client.receive_json())["result"]["item"]
+    assert item["added"] == 1000
+    assert item["added_by"] == hass_admin_user.name
+    assert item["changed"] == 1000
+    await client.send_json_auto_id(
+        {
+            "type": "basket/item/update",
+            "list_id": list_id,
+            "item_id": item["id"],
+            "quantity": "2 l",
+            "changed_at": 5000,
+        }
+    )
+    assert (await client.receive_json())["result"]["item"]["changed"] == 5000
+
+    await client.send_json_auto_id({"type": "basket/lists"})
+    lst = (await client.receive_json())["result"]["lists"][0]
+    assert lst["created"] > 0
+    assert lst["changed"] >= lst["created"]

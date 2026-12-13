@@ -84,6 +84,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .wrap { position: relative; }
 canvas.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;
   border-radius: inherit; }
+.item .age { font-size: 12px; color: var(--secondary-text-color, #6b6c75); opacity: .75; white-space: nowrap; margin-left: auto;
+  padding-left: 8px; }
+.meta { font-size: 12px; color: var(--secondary-text-color, #6b6c75); margin: -6px 0 12px; }
 .btn.danger { background: var(--error-color, #c62828); color: #fff; }
 .qrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color, #d6d6dd); display: grid; place-items: center; flex: none; }
@@ -294,6 +297,39 @@ export function applyOp(state, op) {
 
 const PALETTE = ["#3fae5a", "#d08a2c", "#4a7bd0", "#c4473f", "#3aa6b9", "#8a5cc7", "#c9a227", "#6b8e23", "#d0609b", "#7d8590"];
 const hue = (n) => PALETTE[n % PALETTE.length];
+
+/** A snowflake drawn once (64 px, six arms with side branches), reused by the snow animation. Kinds 0 to 2
+ * differ in their branches. White with a soft grey edge, so it shows on a white page too. */
+function snowflakeSprite(kind) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.translate(32, 32);
+  g.lineCap = "round";
+  const arms = () => {
+    for (let a = 0; a < 6; a++) {
+      g.save();
+      g.rotate((a * Math.PI) / 3);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(0, -27);
+      const branches = kind === 0 ? [[-12, 7]] : kind === 1 ? [[-10, 6], [-19, 5]] : [[-8, 8], [-16, 6], [-22, 4]];
+      for (const [y, len] of branches) {
+        g.moveTo(0, y); g.lineTo(-len, y - len);
+        g.moveTo(0, y); g.lineTo(len, y - len);
+      }
+      g.stroke();
+      g.restore();
+    }
+  };
+  g.strokeStyle = "rgba(100, 120, 150, 0.45)";
+  g.lineWidth = 6;
+  arms();
+  g.strokeStyle = "#fff";
+  g.lineWidth = 3;
+  arms();
+  return c;
+}
 
 export class BasketView extends HTMLElement {
   constructor() {
@@ -830,6 +866,37 @@ export class BasketView extends HTMLElement {
     box.innerHTML = text ? `<i></i><span>${esc(text)}</span>` : "";
   }
 
+  /** How long ago an item was added, short ("3 d", "2 wk"); empty for today. Counted in calendar days. */
+  _age(ms) {
+    if (!ms) return "";
+    const day = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
+    const days = day(Date.now()) - day(ms);
+    if (days < 1) return "";
+    if (days < 7) return this.t("age_d", { n: days });
+    if (days < 60) return this.t("age_w", { n: Math.floor(days / 7) });
+    return this.t("age_m", { n: Math.floor(days / 30) });
+  }
+
+  /** A time for people: "today 09:12", "yesterday 18:40", "12 Dec 14:05" (with the year if not this one). */
+  _when(ms) {
+    const d = new Date(ms), now = new Date(), lang = this._lang === "sk" ? "sk" : "en-GB";
+    const time = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+    const sameDay = (a, b) => a.toDateString() === b.toDateString();
+    if (sameDay(d, now)) return this.t("today_at", { time });
+    if (sameDay(d, new Date(now.getTime() - 86400000))) return this.t("yesterday_at", { time });
+    const date = d.toLocaleDateString(lang, { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+    return `${date} ${time}`;
+  }
+
+  /** Who added an item and when, and its last change, under the editor's title. */
+  _itemMeta(item) {
+    if (!item.added) return "";
+    const t = (k, v) => esc(this.t(k, v));
+    let text = item.added_by ? t("added_by", { when: this._when(item.added), who: item.added_by }) : t("added", { when: this._when(item.added) });
+    if (item.changed && item.changed - item.added > 60000) text += " \u00b7 " + t("changed", { when: this._when(item.changed) });
+    return `<p class="meta">${text}</p>`;
+  }
+
   /** Settings of this device (localStorage), such as the basket open or snow. */
   _pref(key) {
     try { return localStorage.getItem(`basket:${key}`); } catch (e) { return null; }
@@ -856,10 +923,13 @@ export class BasketView extends HTMLElement {
     canvas.hidden = false;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = canvas.getContext("2d");
+    const sprites = [0, 1, 2].map((kind) => snowflakeSprite(kind));
     let flakes = [], w = 0, h = 0, last = 0;
     const flake = (top) => ({
-      x: Math.random() * w, y: top ? -5 : Math.random() * h, r: 1 + Math.random() * 2.2,
-      vy: 18 + Math.random() * 30, sway: Math.random() * 6.28, swayV: 0.5 + Math.random(),
+      x: Math.random() * w, y: top ? -12 : Math.random() * h, size: 7 + Math.random() * 11,
+      sprite: sprites[Math.floor(Math.random() * 3)], vy: 14 + Math.random() * 22,
+      sway: Math.random() * 6.28, swayV: 0.4 + Math.random() * 0.8,
+      turn: Math.random() * 6.28, turnV: (Math.random() - 0.5) * 0.8,
     });
     const frame = (time) => {
       if (!this._snowRunning) return;
@@ -867,27 +937,24 @@ export class BasketView extends HTMLElement {
       if (cw !== w || ch !== h) {
         w = cw; h = ch;
         canvas.width = w * dpr; canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const count = Math.min(140, Math.round((w * h) / 7000));
+        const count = Math.min(70, Math.round((w * h) / 14000));
         flakes = Array.from({ length: count }, () => flake(false));
       }
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0;
       last = time;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.strokeStyle = "rgba(110, 130, 160, 0.45)"; // visible on a white page too
-      ctx.lineWidth = 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const f of flakes) {
         if (!still) {
           f.y += f.vy * dt;
           f.sway += f.swayV * dt;
-          f.x += Math.sin(f.sway) * 12 * dt;
-          if (f.y > h + 5) Object.assign(f, flake(true));
+          f.x += Math.sin(f.sway) * 14 * dt;
+          f.turn += f.turnV * dt;
+          if (f.y > h + 12) Object.assign(f, flake(true));
         }
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, 6.2832);
-        ctx.fill();
-        ctx.stroke();
+        const c = Math.cos(f.turn) * dpr * f.size / 32, sn = Math.sin(f.turn) * dpr * f.size / 32;
+        ctx.setTransform(c, sn, -sn, c, f.x * dpr, f.y * dpr);
+        ctx.drawImage(f.sprite, -32, -32);
       }
       this._snowFrame = still ? 0 : requestAnimationFrame(frame);
     };
@@ -915,7 +982,7 @@ export class BasketView extends HTMLElement {
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
     const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""}">
       <button class="tick" data-tick="${esc(i.id)}" aria-label="${esc(this.t(i.done ? "untick" : "tick"))}">${icon("check")}</button>
-      <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span></button>
+      <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span>${!i.done && this._age(i.added) ? `<span class="age" title="${esc(this._when(i.added))}">${esc(this._age(i.added))}</span>` : ""}</button>
       <button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
@@ -945,7 +1012,7 @@ export class BasketView extends HTMLElement {
       const item = list && (state.items[list.id] || []).find((i) => i.id === sh.id);
       if (!item) { this._sheet = null; return ""; }
       const cat = sh.category !== undefined ? sh.category : item.category;
-      inner = head(this.t("edit_item"))
+      inner = head(this.t("edit_item")) + this._itemMeta(item)
         + `<label class="field"><span>${t("name")}</span><input name="name" value="${esc(sh.name ?? item.name)}" maxlength="200"></label>`
         + `<div class="field"><span>${t("quantity")}</span></div>` + this._sheetQty(sh, item)
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
@@ -962,6 +1029,7 @@ export class BasketView extends HTMLElement {
         + `<form class="add" data-form="newcat" style="padding:12px 0 0"><input name="cat" placeholder="${t("new_section")}" maxlength="60"><button class="go" type="submit">${icon("plus")}</button></form>`;
     } else if (sh.kind === "list" && list) {
       inner = head(list.name)
+        + (list.created ? `<p class="meta">${t("created", { when: this._when(list.created) })}${list.changed && list.changed - list.created > 60000 ? " \u00b7 " + t("list_changed", { when: this._when(list.changed) }) : ""}</p>` : "")
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" value="${esc(list.name)}" maxlength="100"></label>`
         + (list.mine ? `<label class="check"><input type="checkbox" name="private" ${list.private ? "checked" : ""}>${t("private")}</label><p class="note">${t("private_note")}</p>` : "")
         + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`

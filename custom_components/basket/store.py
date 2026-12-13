@@ -84,6 +84,10 @@ class BasketStore:
 
     @callback
     def _notify(self, kind: str, key: str | None = None) -> None:
+        if kind == "list" and key is not None:
+            for lst in self.lists:
+                if lst["id"] == key:
+                    lst["changed"] = now_ms()  # the last change of the list or its items
         self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
         for listener in list(self._listeners):
             listener(kind, key)
@@ -274,6 +278,7 @@ class BasketStore:
         item_id: str | None = None,
         changed_at: int | None = None,
         user_id: str | None = None,
+        added_by: str | None = None,
     ) -> dict[str, Any] | None:
         """Add an item to the end of a list.
 
@@ -304,6 +309,7 @@ class BasketStore:
             "done": False,
             "done_at": None,
             "added": ts,
+            "added_by": added_by,  # the name of the user who added it, if known
             "ts": dict.fromkeys(ITEM_FIELDS, ts),
         }
         self.data["items"][list_id].append(item)

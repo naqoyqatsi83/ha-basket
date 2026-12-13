@@ -13,8 +13,10 @@ export function demoData() {
   const cats = ["produce", "bakery", "dairy", "meat", "frozen", "pantry", "drinks", "household", "personal"]
     .map((id) => ({ id, name: null }));
   let n = 0;
-  const item = (name, quantity, category, done = false) => ({
+  // ago: days since it was added; by: the made-up person who added it
+  const item = (name, quantity, category, done = false, ago = 0, by = "Alex") => ({
     id: "demo" + String(++n).padStart(4, "0"), name, quantity, category, done, done_at: done ? now - n * 60000 : null,
+    added: now - ago * DAY - n * 600000, added_by: by, changed: now - ago * DAY - n * 600000,
   });
   const memory = {};
   const remember = (name, quantity, category, count, daysAgo) => {
@@ -31,19 +33,21 @@ export function demoData() {
     ["Ice cream", "", "frozen", 5, 14], ["Salmon", "", "meat", 4, 18], ["Cucumber", "", "produce", 12, 4],
   ].forEach((e) => remember(...e));
   const lists = [
-    { id: "groceries", name: "Groceries", private: false, mine: false },
-    { id: "drugstore", name: "Drugstore", private: false, mine: true },
-    { id: "party", name: "Birthday party", private: true, mine: true },
+    { id: "groceries", name: "Groceries", private: false, mine: false, created: now - 40 * DAY, changed: now - 3600000 },
+    { id: "drugstore", name: "Drugstore", private: false, mine: true, created: now - 12 * DAY, changed: now - 5 * DAY },
+    { id: "party", name: "Birthday party", private: true, mine: true, created: now - 2 * DAY, changed: now - DAY },
   ];
   const items = {
     groceries: [
       item("Bananas", "1 kg", "produce"), item("Tomatoes", "500 g", "produce"), item("Cucumber", "", "produce"),
       item("Rolls", "6", "bakery"), item("Milk", "2 l", "dairy"), item("Yogurt", "4", "dairy"),
-      item("Chicken breast", "600 g", "meat"), item("Coffee beans", "1 kg", "pantry"), item("Batteries AA", "4", null),
+      item("Chicken breast", "600 g", "meat", false, 0, "Sam"), item("Coffee beans", "1 kg", "pantry", false, 2, "Sam"),
+      item("Batteries AA", "4", null, false, 9),
       item("Bread", "", "bakery", true), item("Eggs", "10", "dairy", true), item("Butter", "", "dairy", true),
     ],
-    drugstore: [item("Toothpaste", "", "personal"), item("Shampoo", "", "personal"), item("Dish soap", "", "household")],
-    party: [item("Candles", "", null), item("Balloons", "20", null), item("Cake", "", "bakery")],
+    drugstore: [item("Toothpaste", "", "personal", false, 5), item("Shampoo", "", "personal", false, 5, "Sam"),
+      item("Dish soap", "", "household", false, 12)],
+    party: [item("Candles", "", null, false, 1), item("Balloons", "20", null, false, 1), item("Cake", "", "bakery", false, 1, "Sam")],
   };
   return { lists, items, categories: cats, memory };
 }
@@ -89,6 +93,7 @@ export class FakeHass {
 
   emitList(id) {
     const lst = this.data.lists.find((l) => l.id === id);
+    if (lst) lst.changed = Date.now();
     if (lst) this.emit({ list: lst, items: this.data.items[id] });
     else this.emit({ removed: id });
   }
@@ -132,7 +137,8 @@ export class FakeHass {
         const mem = d.memory[memoryKey(msg.name)] || {};
         const it = { id: msg.item_id || Math.random().toString(16).slice(2), name: msg.name.trim(),
           quantity: msg.quantity ?? mem.quantity ?? "", category: msg.category !== undefined ? msg.category : mem.category ?? null,
-          done: !!msg.done, done_at: msg.done ? Date.now() : null };
+          done: !!msg.done, done_at: msg.done ? Date.now() : null,
+          added: msg.changed_at || Date.now(), added_by: "Alex", changed: msg.changed_at || Date.now() };
         items.push(it);
         const key = this.remember(it);
         this.emitList(msg.list_id);
@@ -143,6 +149,7 @@ export class FakeHass {
       case "basket/item/tick": {
         const it = find();
         for (const f of ["name", "quantity", "category"]) if (f in msg) it[f] = msg[f];
+        it.changed = msg.changed_at || Date.now();
         const done = msg.type === "basket/item/tick" ? msg.done !== false : msg.done;
         if (done !== undefined && done !== it.done) {
           it.done = done;
@@ -164,7 +171,7 @@ export class FakeHass {
         this.emitList(msg.list_id);
         return null;
       case "basket/list/create": {
-        const lst = { id: "list" + Date.now(), name: msg.name, private: !!msg.private, mine: true };
+        const lst = { id: "list" + Date.now(), name: msg.name, private: !!msg.private, mine: true, created: Date.now(), changed: Date.now() };
         d.lists.push(lst);
         d.items[lst.id] = [];
         this.emitList(lst.id);
