@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket verwaltet deine Einkaufslisten. Gib der ersten Liste einen Namen; weitere kannst du später hinzufügen.",
+        "data": {
+          "list_name": "Name der ersten Liste"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Gib einen Namen ein."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket ist schon eingerichtet. Weitere Listen fügst du in Basket selbst hinzu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basket-Optionen",
+        "data": {
+          "sidebar": "Basket in der Seitenleiste anzeigen"
+        },
+        "data_description": {
+          "sidebar": "Eine Basket-Seite für alle Benutzer, neben den Dashboards. Die Karte funktioniert so oder so."
+        }
+      }
+    }
+  }
+}

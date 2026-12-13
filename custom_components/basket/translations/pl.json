@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket przechowuje twoje listy zakupów. Nazwij pierwszą listę; kolejne możesz dodać później.",
+        "data": {
+          "list_name": "Nazwa pierwszej listy"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Wpisz nazwę."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket jest już skonfigurowany. Kolejne listy dodaj w samej aplikacji Basket."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Basket",
+        "data": {
+          "sidebar": "Pokaż Basket na pasku bocznym"
+        },
+        "data_description": {
+          "sidebar": "Strona Basket dla każdego użytkownika, obok dashboardów. Karta działa tak czy inaczej."
+        }
+      }
+    }
+  }
+}

@@ -56,6 +56,14 @@ All notable changes to this project are documented here, in the form of
 - The card and the sidebar page keep changes made while Home Assistant's connection is down and send them when
   it is back, with the same status line.
 
+### Changed
+
+- Repository set up: README with the design, CLAUDE.md with requirements and plan.
+- Texts are in one UTF-8 file per language (`frontend/translations/`) with real plural forms (*1 change*,
+  *2 changes*; Slovak *1 zmena, 2 zmeny, 5 zmien*). New languages: Czech, Chinese (simplified), Dutch, French,
+  German, Italian, Polish, Portuguese, Spanish and Ukrainian, also for the setup dialog. Dates, decimal marks and
+  A to Z follow the language; typed words for pieces (`Stk`, `szt`, `pz`...) are understood.
+
 ### Fixed
 
 - A click on the page was sometimes lost while the add field had the focus: the sections under the field hid
@@ -78,6 +86,3 @@ All notable changes to this project are documented here, in the form of
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-### Changed
-
-- Repository set up: README with the design, CLAUDE.md with requirements and plan.

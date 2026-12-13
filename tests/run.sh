@@ -12,7 +12,7 @@ PY=${PY:-$( [ -x .venv/bin/python ] && echo .venv/bin/python || command -v pytho
 RUFF=${RUFF:-"uvx -q ruff@0.14.0"}
 fail=0
 
-files=$(git ls-files --cached --others --exclude-standard | grep -v '^LICENSE$')
+files=$(git ls-files --cached --others --exclude-standard | grep -vE '^LICENSE$|/translations/[^/]+\.json$')
 if LC_ALL=C grep -nI '[^[:print:][:space:]]' $files; then echo "FAIL not ASCII"; fail=1; else echo "PASS ascii"; fi
 
 if $RUFF check . && $RUFF format --check . >/dev/null; then echo "PASS ruff"; else echo "FAIL ruff"; fail=1; fi

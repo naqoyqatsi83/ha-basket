@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket garde vos listes de courses. Nommez la première liste ; vous pourrez en ajouter d'autres plus tard.",
+        "data": {
+          "list_name": "Nom de la première liste"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Saisissez un nom."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket est déjà configuré. Ajoutez d'autres listes dans Basket lui-même."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Basket",
+        "data": {
+          "sidebar": "Afficher Basket dans la barre latérale"
+        },
+        "data_description": {
+          "sidebar": "Une page Basket pour chaque utilisateur, à côté des tableaux de bord. La carte fonctionne dans tous les cas."
+        }
+      }
+    }
+  }
+}

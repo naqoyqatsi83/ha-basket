@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket зберігає ваші списки покупок. Назвіть перший список; інші можна додати пізніше.",
+        "data": {
+          "list_name": "Назва першого списку"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Введіть назву."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket уже налаштовано. Додавайте інші списки в самому Basket."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Параметри Basket",
+        "data": {
+          "sidebar": "Показувати Basket на бічній панелі"
+        },
+        "data_description": {
+          "sidebar": "Сторінка Basket для кожного користувача, поруч із дашбордами. Картка працює в будь-якому разі."
+        }
+      }
+    }
+  }
+}

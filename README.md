@@ -46,7 +46,9 @@ Home Assistant.
   ("add bread to groceries") and automations keep working, and their changes show up in Basket.
 - **Its own page in the sidebar**, like Home Assistant's to-do lists, and a **card** for your dashboards. On a
   wide screen the lists are a column on the left; on a phone they are tabs.
-- **English and Slovak**, chosen from your Home Assistant language. Light and dark themes.
+- **In your language**, chosen from your Home Assistant language (the shop app: the phone's): English, Czech,
+  Chinese (simplified), Dutch, French, German, Italian, Polish, Portuguese, Slovak, Spanish and Ukrainian.
+  Light and dark themes.
 
 ![The Basket page in the sidebar on a desktop screen: lists on the left, the list grouped by section](docs/panel.png)
 
@@ -172,6 +174,11 @@ its changes later: the newest change of each field wins, and a deleted item stay
   (`python3 -m http.server`) and open `/demo/`. Options: `?panel=1` (the sidebar page, `narrow=1` as on a phone),
   `lang=sk`, `dark=1`, `q=mi`, `sheet=item|cats|list|new`, `live=1` (another phone ticks items).
 - `bash demo/make-screens.sh` rebuilds the pictures in `docs/` from the demo.
+- **Translations** are in `custom_components/basket/frontend/translations/` (one UTF-8 JSON file per language,
+  the keys of `en.json`) and, for the setup dialog, `custom_components/basket/translations/`. A text with a
+  number has plural forms (`one`, `few`, `many`, `other`, as the language needs them). To add a language, add
+  both files and its code to the lists in `basket-i18n.js` and `app/sw.js`; the tests check that all agree.
+  Corrections from native speakers are welcome.
 
 ## license
 
