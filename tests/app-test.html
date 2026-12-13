@@ -118,6 +118,8 @@ async function run() {
   ok(hass.data.items.groceries.filter((i) => i.name === "Flour").length === 1, "a resent add is not doubled");
   v2.remove();
 
+  ok(customElements.get("basket-app").prototype.showAppLink === false, "the shop app shows no link to itself");
+
   // --- the websocket client ---
   const hass2 = new FakeHass({ latency: 1 });
   const auth = { tokens: { access_token: "A1" }, accessToken: async () => auth.tokens.access_token, logout() { auth.out = true; } };

@@ -1,5 +1,7 @@
 """The card and panel files are served; the sidebar page follows the option."""
 
+from pathlib import Path
+import re
 from typing import Any
 from unittest.mock import patch
 
@@ -74,3 +76,14 @@ async def test_app_files(hass: HomeAssistant, entry, hass_client_no_auth) -> Non
     assert (await client.get("/basket-app/other.js")).status == 404
     for name in ("app/basket-app.js", "app/icon-192.png", "basket-ui.js"):
         assert (await client.get(f"/basket_files/{name}")).status == 200, name
+
+
+def test_service_worker_keeps_every_module() -> None:
+    """Every module the shop app imports is in the service worker's cache (offline start)."""
+    folder = Path(__file__).parent.parent / "custom_components" / "basket" / "frontend"
+    sw = (folder / "app" / "sw.js").read_text()
+    for source in (folder / "basket-ui.js", folder / "app" / "basket-app.js"):
+        for name in re.findall(r"import\(`\.{1,2}/([\w-]+\.js)", source.read_text()):
+            assert f"../basket_files/{name}?v=" in sw, (
+                f"{name} (imported by {source.name}) not in sw.js"
+            )

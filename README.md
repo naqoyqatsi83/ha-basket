@@ -111,7 +111,9 @@ The Home Assistant app shows nothing without a connection, and shops often have 
 Basket as an app of its own, which keeps your lists on the phone.
 
 1. On the phone, open `https://<your Home Assistant>/basket-app` in Chrome (or Safari on an iPhone). Use the
-   address that works both at home and away, the one the Home Assistant app uses outside.
+   address that works both at home and away, the one the Home Assistant app uses outside. Easier: in Basket,
+   `...` > *Shop app (offline)* shows the address (Home Assistant's external URL, if set) with a QR code and an
+   *Open* button.
 2. *Log in with Home Assistant*: the normal Home Assistant login page. Basket keeps the login on the phone, so you
    don't log in again.
 3. Chrome's menu > *Add to Home screen* (*Install app*); on an iPhone *Share > Add to Home Screen*.
@@ -120,6 +122,9 @@ Without a connection, a grey line on top says *Offline*, and how many changes wa
 of items wait on the phone, also when the app is closed, and go out in order when Home Assistant can be reached
 again. If someone changed the same item meanwhile, the newer change wins. Creating or deleting lists and
 sections needs a connection.
+
+The app is called *Basket* and has the basket icon. If you get a second *Home Assistant* icon instead, Chrome
+installed Home Assistant itself (the page was the main address, not `/basket-app`); remove that one.
 
 An update of Basket reaches the app by itself: it loads the new version at its next start with a connection.
 

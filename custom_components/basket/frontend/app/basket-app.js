@@ -275,6 +275,8 @@ class BasketApp extends BasketView {
 
   get persistKey() { return "basket-app:state"; }
 
+  get showAppLink() { return false; }
+
   get storageKey() { return "basket-app:list"; }
 
   get wideFrom() { return 760; }

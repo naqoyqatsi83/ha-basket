@@ -34,6 +34,8 @@ All notable changes to this project are documented here, in the form of
   the connection is back. A line on top shows *offline* and the number of waiting changes. A service worker keeps
   the app's files and loads a new version of Basket at the next start. No library: a small websocket client of
   its own.
+- *Shop app (offline)* in the list menu of the card and the sidebar page: the app's address (Home Assistant's
+  external URL, or this one) with a QR code and an *Open* button. The QR code is made in the browser (no library).
 - The card and the sidebar page keep changes made while Home Assistant's connection is down and send them when
   it is back, with the same status line.
 
