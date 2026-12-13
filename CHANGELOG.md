@@ -34,12 +34,23 @@ All notable changes to this project are documented here, in the form of
   the connection is back. A line on top shows *offline* and the number of waiting changes. A service worker keeps
   the app's files and loads a new version of Basket at the next start. No library: a small websocket client of
   its own.
+- The basket (ticked items) is open by default; closing it is remembered on the device.
+- Emptying the basket asks first: *Empty the basket? 3 ticked items leave the list.*
+- *Snow* in the list menu: snow falls over Basket. Off by default, remembered on the device; still flakes when
+  the device asks for reduced motion.
 - *Shop app (offline)* in the list menu of the card and the sidebar page: the app's address (Home Assistant's
   external URL, or this one) with a QR code and an *Open* button. The QR code is made in the browser (no library).
 - The card and the sidebar page keep changes made while Home Assistant's connection is down and send them when
   it is back, with the same status line.
 
 ### Fixed
+
+- Emptying the basket and *Delete* in the item editor failed with an error: the delete command refused the
+  change time the UI sends with every item change (#3). The demo's fake Home Assistant now refuses unknown fields
+  like the integration, and a test keeps both lists of fields equal.
+- With a mouse, the sections under the field (and the list tabs on a narrow card) could not be scrolled to the
+  end. They wrap onto more lines with a mouse and in the wide layout; on touch screens they stay one row to swipe
+  (#4).
 
 - On phones with on-screen navigation, the buttons at the bottom of a sheet (*Delete list*, *Cancel*, *Save*)
   were under the navigation bar. Sheets and messages now keep above it (#2).

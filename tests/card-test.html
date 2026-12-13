@@ -37,7 +37,7 @@ async function run() {
 
   // the card
   const hass = new FakeHass({ latency: 30 });
-  try { localStorage.removeItem("basket-card:list"); } catch (e) {}
+  try { ["basket-card:list", "basket:basket-open", "basket:snow"].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
   const card = document.createElement("basket-card");
   card.setConfig({ type: "custom:basket-card" });
   card.hass = hass;
@@ -220,6 +220,59 @@ async function run() {
 
   // narrow card: tabs; the sidebar page on a wide screen: lists in a column
   ok(!card.classList.contains("wide") && getComputedStyle(root.querySelector(".ltitle")).display === "none", "narrow card: tabs, no list title");
+  {
+    // the basket: open by default, closing is remembered, emptying asks first and works (#3)
+    root.querySelector('[data-list="groceries"]').click();
+    await wait(30);
+    const g = () => hass.data.items.groceries;
+    const todo = g().find((i) => !i.done);
+    root.querySelector(`[data-tick="${todo.id}"]`).click();
+    await wait(150);
+    const basket = () => root.querySelector(".basket");
+    ok(basket().classList.contains("open") && basket().querySelectorAll(".item").length >= 1, "basket open by default");
+    basket().querySelector('[data-act="basket"]').click();
+    ok(!basket().classList.contains("open") && localStorage.getItem("basket:basket-open") === "0", "basket closed, kept on this device");
+    basket().querySelector('[data-act="basket"]').click();
+    const n = g().filter((i) => i.done).length;
+    const sheet = root.querySelector("dialog.sheet");
+    basket().querySelector('[data-act="clear"]').click();
+    await wait(30);
+    ok(sheet.open && sheet.textContent.includes(`Empty (${n})`), "emptying asks first");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+    ok(g().filter((i) => i.done).length === n, "cancel keeps the basket");
+    basket().querySelector('[data-act="clear"]').click();
+    await wait(30);
+    sheet.querySelector('[data-act="clearyes"]').click();
+    await wait(200);
+    ok(!g().some((i) => i.done) && !basket(), "basket emptied");
+    const del = hass.log.filter((m) => m.type === "basket/item/delete").pop();
+    ok(del && del.changed_at > 0 && !root.querySelector(".toast").textContent.includes("extra keys"), "delete sent with its time and accepted");
+
+    // snow: off by default, switched in the list menu
+    const canvas = root.querySelector("canvas.snow");
+    ok(canvas.hidden, "no snow by default");
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="snow"]').click();
+    await wait(200);
+    ok(!canvas.hidden && localStorage.getItem("basket:snow") === "1" && sheet.querySelector('[data-act="snow"]').classList.contains("on"), "snow on, kept on this device");
+    sheet.querySelector('[data-act="snow"]').click();
+    await wait(30);
+    ok(canvas.hidden && localStorage.getItem("basket:snow") === "0", "snow off again");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+
+    // with a mouse, rows that cannot be swiped wrap (#4)
+    const mouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const input = root.querySelector(".entry");
+    input.focus();
+    await wait(30);
+    const wrap = (sel) => getComputedStyle(root.querySelector(sel)).flexWrap;
+    ok(wrap(".tabs") === (mouse ? "wrap" : "nowrap") && wrap(".catrow") === (mouse ? "wrap" : "nowrap"), `tabs and sections ${mouse ? "wrap with a mouse" : "scroll on touch"}`);
+    input.blur();
+    await wait(30);
+  }
   // set before the element is defined, as Home Assistant may do
   const early = document.createElement("basket-early");
   early.hass = new FakeHass({ latency: 10 });
@@ -235,6 +288,14 @@ async function run() {
   await wait(100);
   const rp = panel.shadowRoot;
   ok(panel.classList.contains("wide"), "panel on a wide screen: wide layout");
+  {
+    const input = panel.shadowRoot.querySelector(".entry");
+    input.focus();
+    await wait(30);
+    ok(getComputedStyle(panel.shadowRoot.querySelector(".catrow")).flexWrap === "wrap", "wide layout: sections wrap (#4)");
+    input.blur();
+    await wait(30);
+  }
   ok(rp.querySelector(".ltitle span").textContent === "Groceries", "list title above the items");
   ok(getComputedStyle(rp.querySelector(".tabs")).flexDirection === "column", "lists in a column");
   ok(getComputedStyle(rp.querySelector('[data-act="newlist"] .lbl')).display !== "none", "new list with its label");

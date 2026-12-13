@@ -76,6 +76,15 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .catrow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .catrow::-webkit-scrollbar { display: none; }
 .catrow .chip { white-space: nowrap; flex: none; }
+/* With a mouse a row cannot be swiped: list tabs and sections wrap onto more lines instead (#4). */
+@media (hover: hover) and (pointer: fine) {
+  .tabs, .catrow { flex-wrap: wrap; overflow-x: visible; }
+}
+:host(.wide) .catrow { flex-wrap: wrap; overflow-x: visible; }
+.wrap { position: relative; }
+canvas.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;
+  border-radius: inherit; }
+.btn.danger { background: var(--error-color, #c62828); color: #fff; }
 .qrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color, #d6d6dd); display: grid; place-items: center; flex: none; }
 .step svg { width: 18px; height: 18px; }
@@ -164,6 +173,7 @@ const ICON = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   sections: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -295,7 +305,8 @@ export class BasketView extends HTMLElement {
     this._listId = null;
     this._fixedList = null;
     this._sheet = null; // {kind: "item"|"cats"|"list"|"new", ...}
-    this._basketOpen = false;
+    this._basketOpen = this._pref("basket-open") !== "0"; // open unless closed on this device
+    this._snowOn = this._pref("snow") === "1";
     this._draft = null; // section and quantity of the item being typed
     this._hi = -1; // highlighted suggestion
     this._error = null;
@@ -363,6 +374,7 @@ export class BasketView extends HTMLElement {
 
   disconnectedCallback() {
     if (this._resize) this._resize.disconnect();
+    this._snow(false);
     this._closeSubscription();
   }
 
@@ -623,7 +635,9 @@ export class BasketView extends HTMLElement {
         <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button></form>
       <div class="sugg" hidden></div><div class="composer" hidden></div>
       <div class="chips quick" hidden></div><div class="body"></div>
+      <canvas class="snow" hidden></canvas>
       <dialog class="sheet" tabindex="-1"></dialog><div class="toast" popover="manual"></div></div>`;
+    this._snowRunning = false;
     const root = this.shadowRoot, input = root.querySelector(".entry");
     this._input = input;
     root.querySelector(".add").addEventListener("submit", (e) => {
@@ -751,6 +765,7 @@ export class BasketView extends HTMLElement {
   _render() {
     if (!this.isConnected) return;
     if (!this._built) this._build();
+    this._snow(this._snowOn);
     const root = this.shadowRoot, state = this._state();
     const body = root.querySelector(".body"), tabs = root.querySelector(".tabs");
     root.querySelector(".add").hidden = !state;
@@ -813,6 +828,70 @@ export class BasketView extends HTMLElement {
     box.hidden = !text;
     box.className = "status" + (this._offline ? " off" : "");
     box.innerHTML = text ? `<i></i><span>${esc(text)}</span>` : "";
+  }
+
+  /** Settings of this device (localStorage), such as the basket open or snow. */
+  _pref(key) {
+    try { return localStorage.getItem(`basket:${key}`); } catch (e) { return null; }
+  }
+
+  _setPref(key, value) {
+    try { localStorage.setItem(`basket:${key}`, value); } catch (e) { /* private mode: not kept */ }
+  }
+
+  /** Snow falling over Basket (off by default, switched in the list menu). Still flakes when the device asks
+   * for reduced motion. Runs only while shown: animation frames stop in a hidden tab. */
+  _snow(on) {
+    const canvas = this.shadowRoot && this.shadowRoot.querySelector("canvas.snow");
+    if (!canvas) return;
+    if (!on) {
+      canvas.hidden = true;
+      if (this._snowFrame) cancelAnimationFrame(this._snowFrame);
+      this._snowFrame = 0;
+      this._snowRunning = false;
+      return;
+    }
+    if (this._snowRunning) return;
+    this._snowRunning = true;
+    canvas.hidden = false;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ctx = canvas.getContext("2d");
+    let flakes = [], w = 0, h = 0, last = 0;
+    const flake = (top) => ({
+      x: Math.random() * w, y: top ? -5 : Math.random() * h, r: 1 + Math.random() * 2.2,
+      vy: 18 + Math.random() * 30, sway: Math.random() * 6.28, swayV: 0.5 + Math.random(),
+    });
+    const frame = (time) => {
+      if (!this._snowRunning) return;
+      const dpr = devicePixelRatio || 1, cw = canvas.clientWidth, ch = canvas.clientHeight;
+      if (cw !== w || ch !== h) {
+        w = cw; h = ch;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.min(140, Math.round((w * h) / 7000));
+        flakes = Array.from({ length: count }, () => flake(false));
+      }
+      const dt = last ? Math.min(0.05, (time - last) / 1000) : 0;
+      last = time;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.strokeStyle = "rgba(110, 130, 160, 0.45)"; // visible on a white page too
+      ctx.lineWidth = 1;
+      for (const f of flakes) {
+        if (!still) {
+          f.y += f.vy * dt;
+          f.sway += f.swayV * dt;
+          f.x += Math.sin(f.sway) * 12 * dt;
+          if (f.y > h + 5) Object.assign(f, flake(true));
+        }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+        ctx.fill();
+        ctx.stroke();
+      }
+      this._snowFrame = still ? 0 : requestAnimationFrame(frame);
+    };
+    this._snowFrame = requestAnimationFrame(frame);
   }
 
   /** Show the link to the shop app (not in the shop app itself). */
@@ -886,8 +965,14 @@ export class BasketView extends HTMLElement {
         + `<label class="field"><span>${t("list_name")}</span><input name="lname" value="${esc(list.name)}" maxlength="100"></label>`
         + (list.mine ? `<label class="check"><input type="checkbox" name="private" ${list.private ? "checked" : ""}>${t("private")}</label><p class="note">${t("private_note")}</p>` : "")
         + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`
-        + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "") + `</div>`
+        + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
+        + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
+    } else if (sh.kind === "clear") {
+      const n = list ? (state.items[list.id] || []).filter((i) => i.done).length : 0;
+      if (!n) { this._sheet = null; return ""; }
+      inner = head(this.t("clear_title")) + `<p class="note">${t("clear_text", { n })}</p>`
+        + `<div class="row"><button class="btn" data-act="close">${t("cancel")}</button><button class="btn danger" data-act="clearyes">${t("clear_yes", { n })}</button></div>`;
     } else if (sh.kind === "app") {
       const urls = this._appUrls(), pick = urls[Math.min(sh.pick || 0, urls.length - 1)];
       inner = head(this.t("shop_app")) + `<p class="note">${t("shop_app_text")}</p>`
@@ -954,8 +1039,15 @@ export class BasketView extends HTMLElement {
     if (d.catdel) { this._send({ type: "basket/category/delete", category_id: d.catdel }); return; }
     switch (d.act) {
       case "close": this._sheet = null; this._render(); return;
-      case "basket": this._basketOpen = !this._basketOpen; this._render(); return;
-      case "clear": if (list) this._send({ type: "basket/item/delete", list_id: list.id, item_ids: state.items[list.id].filter((i) => i.done).map((i) => i.id) }); return;
+      case "basket": this._basketOpen = !this._basketOpen; this._setPref("basket-open", this._basketOpen ? "1" : "0"); this._render(); return;
+      case "clear": this._sheet = { kind: "clear" }; this._render(); return;
+      case "clearyes": {
+        this._sheet = null;
+        if (list) this._send({ type: "basket/item/delete", list_id: list.id, item_ids: state.items[list.id].filter((i) => i.done).map((i) => i.id) });
+        else this._render();
+        return;
+      }
+      case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
       case "app": this._sheet = { kind: "app", pick: 0 }; this._render(); return;
