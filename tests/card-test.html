@@ -313,6 +313,16 @@ async function run() {
     sheet.querySelector('[data-act="sortaz"]').click();
     await wait(150);
     ok(hass.data.lists[0].sort === "added" && !sortedAZ(), "A to Z off again");
+    // shown at once, so two quick clicks end where they started (#6)
+    sheet.querySelector('[data-act="sortaz"]').click();
+    ok(sheet.querySelector('[data-act="sortaz"]').classList.contains("on") && sortedAZ(), "A to Z shown before the server answers");
+    sheet.querySelector('[data-act="sortaz"]').click();
+    await wait(150);
+    ok(hass.data.lists[0].sort === "added" && !sheet.querySelector('[data-act="sortaz"]').classList.contains("on"), "two quick clicks: off again");
+    // a redraw with nothing changed keeps the buttons, so a mouse press on one is not lost
+    const chipBefore = sheet.querySelector('[data-act="sortaz"]'), rowBefore = root.querySelector(".body .item .tick");
+    card._render();
+    ok(chipBefore.isConnected && rowBefore.isConnected, "redraw without changes keeps the buttons");
     sheet.querySelector('[data-act="close"]').click();
     await wait(30);
 

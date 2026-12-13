@@ -290,6 +290,11 @@ export function applyOp(state, op) {
     case "basket/item/delete":
       if (items) state.items[op.list_id] = items.filter((i) => !op.item_ids.includes(i.id));
       break;
+    case "basket/list/update": {
+      const lst = state.lists.find((l) => l.id === op.list_id);
+      if (lst) for (const f of ["name", "private", "sort"]) if (f in op) lst[f] = op[f];
+      break;
+    }
     case "basket/list/order": {
       const pos = new Map(op.order.map((id, n) => [id, n]));
       state.lists = [...state.lists].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
@@ -340,12 +345,22 @@ function snowflakeSprite(kind) {
   return c;
 }
 
+/** Set an element's HTML only when it changed. A redraw replaces the buttons: a mouse press on one that is
+ * replaced before the button is released gives no click (#6). */
+function setHtml(el, html) {
+  if (el._html === html) return false;
+  el._html = html;
+  el.innerHTML = html;
+  return true;
+}
+
 export class BasketView extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
     this._server = null; // {lists, items, categories, memory}
     this._pending = [];
+    this._inflight = []; // changes that need a connection, shown until the server answers
     this._lang = "en";
     this._listId = null;
     this._fixedList = null;
@@ -478,6 +493,7 @@ export class BasketView extends HTMLElement {
     if (!this._server) return null;
     const s = structuredClone(this._server);
     for (const op of this._pending) applyOp(s, op);
+    for (const op of this._inflight) applyOp(s, op);
     return s;
   }
 
@@ -503,7 +519,14 @@ export class BasketView extends HTMLElement {
       this._toast(this.t("needs_connection"));
       return Promise.resolve();
     }
-    if (!queued) return this._transmit(op, false);
+    if (!queued) {
+      this._inflight.push(op);
+      this._render();
+      return this._transmit(op, false).finally(() => {
+        this._inflight = this._inflight.filter((p) => p !== op);
+        this._render();
+      });
+    }
     this._pending.push(op);
     this._saveLocal();
     this._render();
@@ -782,11 +805,11 @@ export class BasketView extends HTMLElement {
     const state = this._state();
     const s = this._suggestions();
     box.hidden = !s.length;
-    box.innerHTML = s.map((e, n) => {
+    setHtml(box, s.map((e, n) => {
       const cat = state.categories.find((c) => c.id === e.category);
       return `<button type="button" data-sugg="${n}" class="${n === this._hi ? "hi" : ""}"><span>${esc(e.name)}</span>
         <span class="q">${esc(this._qtyLabel(e.quantity))}</span><span class="c">${cat ? esc(this._catName(cat)) : ""}</span></button>`;
-    }).join("");
+    }).join(""));
     this._renderComposer(state);
     this._renderQuick(state);
   }
@@ -797,13 +820,14 @@ export class BasketView extends HTMLElement {
     // Shown while the field has the focus or text: the new item being made.
     const typing = !!(state && this._input && (this._input.value.trim() || this._focused) && this._currentList(state));
     box.hidden = !typing;
-    if (!typing) { box.innerHTML = ""; return; }
+    if (!typing) { setHtml(box, ""); return; }
     const d = this._syncDraft();
     const chip = (id, label, n) => `<button type="button" class="chip ${(id || null) === d.cat ? "on" : ""}" data-dcat="${esc(id)}">${n >= 0 ? `<i style="background:${hue(n)}"></i>` : ""}${esc(label)}</button>`;
     const left = box.querySelector(".catrow") ? box.querySelector(".catrow").scrollLeft : 0;
     // "Other" first: it is what a new item gets unless a section is picked.
-    box.innerHTML = `<div class="catrow">${chip("", this.t("other"), -1)}${state.categories.map((c, n) => chip(c.id, this._catName(c), n)).join("")}</div>`
-      + this._qtyRow("add", d.num, d.unit, d.text);
+    const changed = setHtml(box, `<div class="catrow">${chip("", this.t("other"), -1)}${state.categories.map((c, n) => chip(c.id, this._catName(c), n)).join("")}</div>`
+      + this._qtyRow("add", d.num, d.unit, d.text));
+    if (!changed) return;
     const row = box.querySelector(".catrow"), on = row.querySelector(".chip.on");
     // Keep the row where the user left it; bring a section from the memory into view.
     row.scrollLeft = left;
@@ -828,7 +852,7 @@ export class BasketView extends HTMLElement {
         + top.map(([k, e]) => `<button class="chip" data-quick="${esc(k)}">${icon("plus")}${esc(e.name)}</button>`).join("");
     }
     box.hidden = !html;
-    box.innerHTML = html;
+    if (!setHtml(box, html)) return;
     box.querySelectorAll(".chip svg").forEach((s) => { s.style.width = "14px"; s.style.height = "14px"; });
   }
 
@@ -841,43 +865,43 @@ export class BasketView extends HTMLElement {
     root.querySelector(".add").hidden = !state;
     this._renderStatus();
     if (!state) {
-      tabs.innerHTML = "";
-      body.innerHTML = `<div class="state">${esc(this._error ? this.t("error", { msg: this._error }) : this.t("loading"))}</div>`;
+      setHtml(tabs, "");
+      setHtml(body, `<div class="state">${esc(this._error ? this.t("error", { msg: this._error }) : this.t("loading"))}</div>`);
       root.querySelector(".quick").hidden = true;
       root.querySelector(".composer").hidden = true;
       return;
     }
     const list = this._currentList(state);
-    tabs.innerHTML = this._fixedList ? `<div class="tab on">${esc(list ? list.name : this._fixedList)}</div>`
+    setHtml(tabs, this._fixedList ? `<div class="tab on">${esc(list ? list.name : this._fixedList)}</div>`
       : state.lists.map((l) => {
         const open = (state.items[l.id] || []).filter((i) => !i.done).length;
         return `<button class="tab ${list && l.id === list.id ? "on" : ""}" data-list="${esc(l.id)}">${l.private ? icon("lock") : ""}${esc(l.name)}<span class="n">${open || ""}</span></button>`;
-      }).join("") + `<button class="tab" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}<span class="lbl">${esc(this.t("new_list"))}</span></button>`;
-    root.querySelector(".ltitle").innerHTML = list ? `<span>${esc(list.name)}</span>${list.private ? icon("lock") : ""}
-      <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button>` : "";
-    body.innerHTML = list ? this._renderList(state, list) : `<div class="empty">${esc(this.t("no_list", { name: this._fixedList || "" }))}</div>`;
+      }).join("") + `<button class="tab" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}<span class="lbl">${esc(this.t("new_list"))}</span></button>`);
+    setHtml(root.querySelector(".ltitle"), list ? `<span>${esc(list.name)}</span>${list.private ? icon("lock") : ""}
+      <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button>` : "");
+    setHtml(body, list ? this._renderList(state, list) : `<div class="empty">${esc(this.t("no_list", { name: this._fixedList || "" }))}</div>`);
     this._renderSuggestions();
     // The sheet is a modal dialog (always on screen, also on a long card).
     // Keep what is typed in it when a change from elsewhere re-renders it.
     const dialog = root.querySelector("dialog.sheet"), keep = new Map();
     const fieldKey = (el) => el.name || (el.dataset && el.dataset.catname && "cat:" + el.dataset.catname);
     let focus = null;
-    if (this._sheet && this._sheet === this._sheetShown) {
+    const html = this._sheet ? this._renderSheet(state, list) : "";
+    if (html !== dialog._html && this._sheet && this._sheet === this._sheetShown) {
       dialog.querySelectorAll("input").forEach((el) => {
         const k = fieldKey(el);
         if (k) keep.set(k, el.type === "checkbox" ? el.checked : el.value);
         if (k && el === root.activeElement) focus = { k, start: el.selectionStart, end: el.selectionEnd };
       });
     }
-    const html = this._sheet ? this._renderSheet(state, list) : "";
     this._sheetShown = this._sheet;
-    dialog.innerHTML = html;
+    const changed = setHtml(dialog, html);
     if (html && !dialog.open) {
       try { dialog.showModal(); } catch (e) { dialog.setAttribute("open", ""); }
       dialog.focus(); // not the close button: no focus ring, no keyboard on phones
     }
     else if (!html && dialog.open) dialog.close();
-    dialog.querySelectorAll("input").forEach((el) => {
+    if (changed) dialog.querySelectorAll("input").forEach((el) => {
       const k = fieldKey(el);
       if (!keep.has(k)) return;
       if (el.type === "checkbox") el.checked = keep.get(k); else el.value = keep.get(k);
@@ -897,7 +921,7 @@ export class BasketView extends HTMLElement {
     else if (n && this._server) text = this.t("syncing", { n });
     box.hidden = !text;
     box.className = "status" + (this._offline ? " off" : "");
-    box.innerHTML = text ? `<i></i><span>${esc(text)}</span>` : "";
+    setHtml(box, text ? `<i></i><span>${esc(text)}</span>` : "");
   }
 
   /** How long ago an item was added, short ("3 d", "2 wk"); empty for today. Counted in calendar days. */
