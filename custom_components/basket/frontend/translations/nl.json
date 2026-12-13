@@ -122,5 +122,7 @@
   "import_skipped": {
     "one": "{n} stond al op de lijst.",
     "other": "{n} stonden al op de lijst."
-  }
+  },
+  "own_order": "Eigen volgorde voor {list} (andere winkel)",
+  "sections_note_own": "In de volgorde waarin je door de winkel van deze lijst loopt. Namen en nieuwe afdelingen gelden voor alle lijsten; tik op een naam om die te wijzigen."
 }

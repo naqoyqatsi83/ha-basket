@@ -328,6 +328,12 @@ export function applyOp(state, op) {
       break;
     }
     case "basket/category/order": {
+      if (op.list_id) {
+        const lst = state.lists.find((l) => l.id === op.list_id);
+        if (lst && op.order === null) delete lst.category_order;
+        else if (lst) lst.category_order = op.order;
+        break;
+      }
       const pos = new Map(op.order.map((id, n) => [id, n]));
       state.categories = [...state.categories].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
       break;
@@ -861,6 +867,12 @@ export class BasketView extends HTMLElement {
       field.value = "";
     });
     root.addEventListener("change", (e) => {
+      if (e.target.dataset && e.target.dataset.ownorder !== undefined) {
+        const state = this._state(), list = state && this._currentList(state);
+        // On: start from the shared order. Off: back to the shared order.
+        if (list) this._send({ type: "basket/category/order", list_id: list.id, order: e.target.checked ? state.categories.map((c) => c.id) : null });
+        return;
+      }
       if (e.target.dataset && e.target.dataset.picfile !== undefined) {
         const file = e.target.files && e.target.files[0], state = this._state(), list = state && this._currentList(state);
         const item = list && this._sheet && (state.items[list.id] || []).find((i) => i.id === this._sheet.id);
@@ -917,7 +929,7 @@ export class BasketView extends HTMLElement {
     const chip = (id, label, n) => `<button type="button" class="chip ${(id || null) === d.cat ? "on" : ""}" data-dcat="${esc(id)}">${n >= 0 ? `<i style="background:${hue(n)}"></i>` : ""}${esc(label)}</button>`;
     const left = box.querySelector(".catrow") ? box.querySelector(".catrow").scrollLeft : 0;
     // "Other" first: it is what a new item gets unless a section is picked.
-    const changed = setHtml(box, `<div class="catrow">${chip("", this.t("other"), -1)}${state.categories.map((c, n) => chip(c.id, this._catName(c), n)).join("")}</div>`
+    const changed = setHtml(box, `<div class="catrow">${chip("", this.t("other"), -1)}${this._cats(state, this._currentList(state)).map(({ c, n }) => chip(c.id, this._catName(c), n)).join("")}</div>`
       + this._qtyRow("add", d.num, d.unit, d.text)
       + `<div class="dpic">${this._draftPic
         ? `<span class="pic"><img src="${esc(this._draftPic.url)}" alt=""></span><button type="button" class="chip" data-act="draftpicdel">${icon("x")}${esc(this.t("picture_remove"))}</button>`
@@ -1242,6 +1254,16 @@ export class BasketView extends HTMLElement {
     this._draftPic = null;
   }
 
+  /** The sections in the order of this list's shop (its own order, or the shared one), each with its index in the
+   * shared order, which picks its color: a section has the same color in every list. */
+  _cats(state, list) {
+    const all = state.categories.map((c, n) => ({ c, n }));
+    const own = list && list.category_order;
+    if (!own) return all;
+    const pos = new Map(own.map((id, k) => [id, k]));
+    return all.sort((a, b) => (pos.get(a.c.id) ?? 1e6 + a.n) - (pos.get(b.c.id) ?? 1e6 + b.n));
+  }
+
   _renderList(state, list) {
     const items = state.items[list.id] || [];
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
@@ -1251,12 +1273,12 @@ export class BasketView extends HTMLElement {
       ${this._thumb(state, i)}<button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
-    const cats = state.categories, known = new Set(cats.map((c) => c.id));
+    const known = new Set(state.categories.map((c) => c.id));
     if (list.sort === "name") {
       const coll = new Intl.Collator(this._locale, { sensitivity: "base", numeric: true });
       open.sort((a, b) => coll.compare(a.name, b.name));
     }
-    const groups = cats.map((c, n) => ({ c, n, items: open.filter((i) => i.category === c.id) }));
+    const groups = this._cats(state, list).map(({ c, n }) => ({ c, n, items: open.filter((i) => i.category === c.id) }));
     groups.push({ c: null, n: -1, items: open.filter((i) => !i.category || !known.has(i.category)) });
     for (const g of groups) {
       if (!g.items.length) continue;
@@ -1285,7 +1307,7 @@ export class BasketView extends HTMLElement {
         + `<label class="field"><span>${t("name")}</span><input name="name" value="${esc(sh.name ?? item.name)}" maxlength="200"></label>`
         + `<div class="field"><span>${t("quantity")}</span></div>` + this._sheetQty(sh, item)
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
-        + state.categories.map((c, n) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
+        + this._cats(state, list).map(({ c, n }) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
         + this._sheetPicture(state, item, sh)
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
@@ -1310,11 +1332,13 @@ export class BasketView extends HTMLElement {
           <button class="icon" data-listmove="${esc(l.id)}:-1" ${n === 0 ? "disabled" : ""} title="${t("up")}">${icon("up")}</button>
           <button class="icon" data-listmove="${esc(l.id)}:1" ${n === lists.length - 1 ? "disabled" : ""} title="${t("down")}">${icon("down")}</button></div>`).join("");
     } else if (sh.kind === "cats") {
-      const cats = state.categories;
-      inner = head(this.t("sections")) + `<p class="note">${t("sections_note")}</p>`
-        + cats.map((c, n) => `<div class="cat"><i style="background:${hue(n)}"></i><input data-catname="${esc(c.id)}" value="${esc(this._catName(c))}" maxlength="60">
-          <button class="icon" data-catmove="${esc(c.id)}:-1" ${n === 0 ? "disabled" : ""} title="${t("up")}">${icon("up")}</button>
-          <button class="icon" data-catmove="${esc(c.id)}:1" ${n === cats.length - 1 ? "disabled" : ""} title="${t("down")}">${icon("down")}</button>
+      const cats = this._cats(state, list), own = !!(list && list.category_order);
+      inner = head(this.t("sections"))
+        + (list && state.lists.length > 1 ? `<label class="check"><input type="checkbox" data-ownorder ${own ? "checked" : ""}>${t("own_order", { list: list.name })}</label>` : "")
+        + `<p class="note">${t(own ? "sections_note_own" : "sections_note")}</p>`
+        + cats.map(({ c, n }, k) => `<div class="cat"><i style="background:${hue(n)}"></i><input data-catname="${esc(c.id)}" value="${esc(this._catName(c))}" maxlength="60">
+          <button class="icon" data-catmove="${esc(c.id)}:-1" ${k === 0 ? "disabled" : ""} title="${t("up")}">${icon("up")}</button>
+          <button class="icon" data-catmove="${esc(c.id)}:1" ${k === cats.length - 1 ? "disabled" : ""} title="${t("down")}">${icon("down")}</button>
           <button class="icon" data-catdel="${esc(c.id)}" title="${t("delete")}">${icon("x")}</button></div>`).join("")
         + `<form class="add" data-form="newcat" style="padding:12px 0 0"><input name="cat" placeholder="${t("new_section")}" maxlength="60"><button class="go" type="submit">${icon("plus")}</button></form>`;
     } else if (sh.kind === "list" && list) {
@@ -1392,10 +1416,13 @@ export class BasketView extends HTMLElement {
       this._render(); return;
     }
     if (d.catmove) {
-      const [id, dir] = d.catmove.split(":"), order = state.categories.map((c) => c.id), n = order.indexOf(id), m = n + +dir;
+      const [id, dir] = d.catmove.split(":"), order = this._cats(state, list).map(({ c }) => c.id), n = order.indexOf(id), m = n + +dir;
       if (n < 0 || m < 0 || m >= order.length) return;
       [order[n], order[m]] = [order[m], order[n]];
-      this._send({ type: "basket/category/order", order }); return;
+      // A list with its own order (another shop) changes only that; else the shared order.
+      if (list && list.category_order) this._send({ type: "basket/category/order", list_id: list.id, order });
+      else this._send({ type: "basket/category/order", order });
+      return;
     }
     if (d.impsrc !== undefined) { this._sheet.pick = +d.impsrc; this._render(); return; }
     if (d.apppick !== undefined) { this._sheet.pick = +d.apppick; this._render(); return; }

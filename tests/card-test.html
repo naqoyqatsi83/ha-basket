@@ -171,6 +171,25 @@ async function run() {
   ok(hass.data.categories[0].id === "bakery", "order saved");
 
   {
+    // own section order for one list (another shop): the shared order and the other lists stay
+    const sheet = root.querySelector("dialog.sheet");
+    const own = sheet.querySelector("[data-ownorder]");
+    ok(own && !own.checked, "sections: switch for an own order, off");
+    own.click();
+    await wait(100);
+    const gro = hass.data.lists.find((l) => l.id === "groceries");
+    ok(gro.category_order && gro.category_order[0] === "bakery", "own order starts as the shared one");
+    const second = sheet.querySelectorAll("[data-catmove]")[2].dataset.catmove.split(":")[0];
+    sheet.querySelector(`[data-catmove="${second}:-1"]`).click();
+    ok(secs()[0] !== "Bakery" || !rows().length, "own order shown at once");
+    await wait(100);
+    ok(gro.category_order[0] === second && hass.data.categories[0].id === "bakery", "own order saved, shared order unchanged");
+    sheet.querySelector("[data-ownorder]").click();
+    await wait(100);
+    ok(!gro.category_order && secs()[0] === "Bakery", "switched off: the shared order again");
+  }
+
+  {
     // the shop app link: from the list menu, with a QR code
     const sheet = root.querySelector("dialog.sheet");
     root.querySelector('[data-act="close"]').click();

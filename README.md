@@ -23,7 +23,8 @@ Home Assistant.
 - **Several lists**, such as groceries, drugstore or a party, in the order you choose. Shared with the household by default; a list can be
   private to the person who made it.
 - **Sections in shop order:** items are grouped by section (fruit and vegetables, bakery, dairy, ...), in the order
-  you walk through the shop. Change the order, rename sections or add your own.
+  you walk through the shop. Change the order, rename sections or add your own. A list for another shop can have
+  its own order: *Sections* > *Own order for this list*.
 - **Section and quantity while you type:** under the field, the sections in one row and the quantity with `-` /
   `+` and a unit (pcs, kg, g, l). Basket remembers both: type `milk` next week and dairy and `2 l` are already
   picked.
@@ -160,7 +161,7 @@ which also drops the photo's location and camera data.
 1. ~~The integration: lists as to-do entities, storage, websocket commands.~~
 2. ~~The dashboard card: lists, sections, suggestions, ticking.~~
 3. ~~The shop app: an installable web app that works offline.~~
-4. ~~Import from Home Assistant's shopping list.~~ Section order per list (for different shops).
+4. ~~Import from Home Assistant's shopping list, section order per list (for different shops).~~
 5. Release on HACS.
 
 ## how it is built

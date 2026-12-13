@@ -227,6 +227,10 @@ class BasketStore:
         if len(cats) == len(self.categories):
             return
         self.data["categories"] = cats
+        for lst in self.lists:
+            if category_id in lst.get("category_order", ()):
+                lst["category_order"].remove(category_id)
+                self._changed(lst["id"])
         for list_id, items in self.data["items"].items():
             touched = False
             for item in items:
@@ -257,9 +261,26 @@ class BasketStore:
         self._notify("lists")
 
     @callback
-    def order_categories(self, order: list[str]) -> None:
+    def order_categories(
+        self, order: list[str] | None, *, list_id: str | None = None, user_id: str | None = None
+    ) -> None:
         """Put categories in the given order. Ids not given keep their place
-        after the given ones; unknown ids are ignored."""
+        after the given ones; unknown ids are ignored.
+
+        With a list_id it is that list's own order (a shop of its own); None
+        there drops it, and the list follows the shared order again.
+        """
+        if list_id is not None:
+            lst = self.get_list(list_id, user_id)
+            if order is None:
+                lst.pop("category_order", None)
+            else:
+                known = {cat["id"] for cat in self.categories}
+                lst["category_order"] = [cid for cid in dict.fromkeys(order) if cid in known]
+            self._changed(list_id)
+            return
+        if order is None:
+            raise BasketError("invalid", "The shared order cannot be dropped")
         by_id = {cat["id"]: cat for cat in self.categories}
         first = [by_id[cid] for cid in dict.fromkeys(order) if cid in by_id]
         rest = [cat for cat in self.categories if cat["id"] not in set(order)]

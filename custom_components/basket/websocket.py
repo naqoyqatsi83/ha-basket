@@ -83,6 +83,7 @@ def _list_info(lst: dict[str, Any], user_id: str | None) -> dict[str, Any]:
         "name": lst["name"],
         "private": lst["private"],
         "sort": lst.get("sort", "added"),
+        "category_order": lst.get("category_order"),  # own order of sections, or None (shared)
         "mine": lst["owner"] is not None and lst["owner"] == user_id,
         "created": lst.get("created"),
         "changed": lst.get("changed") or lst.get("created"),
@@ -348,14 +349,20 @@ def ws_list_order(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): "basket/category/order", vol.Required("order"): [str]}
+    {
+        vol.Required("type"): "basket/category/order",
+        vol.Required("order"): vol.Any(None, [str]),
+        vol.Optional("list_id"): str,
+    }
 )
 @_handle_errors
 def ws_category_order(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
 ) -> None:
-    """Set the shop order of the categories."""
-    _store(hass).order_categories(msg["order"])
+    """Set the shop order of the categories: the shared one, or a list's own (None: none)."""
+    _store(hass).order_categories(
+        msg["order"], list_id=msg.get("list_id"), user_id=connection.user.id
+    )
     connection.send_result(msg["id"])
 
 

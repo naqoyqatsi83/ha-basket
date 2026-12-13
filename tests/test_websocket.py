@@ -72,6 +72,7 @@ async def test_private_list_of_other_user_hidden(
         "name": "Mine",
         "private": True,
         "sort": "added",
+        "category_order": None,
         "mine": True,
         "created": mine["created"],
         "changed": lists[1]["changed"],
@@ -323,3 +324,30 @@ async def test_list_sort(hass: HomeAssistant, entry, hass_ws_client) -> None:
     assert entry.runtime_data.lists[0]["sort"] == "name"
     msg = await _call(client, type="basket/list/update", list_id=first, sort="price")
     assert not msg["success"]
+
+
+async def test_section_order_per_list(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    """A list can have its own order of sections (another shop); None: the shared one again."""
+    store = entry.runtime_data
+    first = store.lists[0]["id"]
+    other = store.create_list("Hardware store")
+    cats = [cat["id"] for cat in store.categories]
+    client = await hass_ws_client(hass)
+    own = [cats[2], cats[0], "unknown", cats[2]]
+    msg = await _call(client, type="basket/category/order", list_id=other["id"], order=own)
+    assert msg["success"]
+    assert store.lists[1]["category_order"] == [cats[2], cats[0]]
+    assert [cat["id"] for cat in store.categories] == cats  # the shared order is unchanged
+    msg = await _call(client, type="basket/lists")
+    infos = {lst["id"]: lst for lst in msg["result"]["lists"]}
+    assert infos[other["id"]]["category_order"] == [cats[2], cats[0]]
+    assert infos[first]["category_order"] is None
+
+    # A deleted section leaves the list's order too.
+    await _call(client, type="basket/category/delete", category_id=cats[0])
+    assert store.lists[1]["category_order"] == [cats[2]]
+
+    msg = await _call(client, type="basket/category/order", list_id=other["id"], order=None)
+    assert "category_order" not in store.lists[1]
+    msg = await _call(client, type="basket/category/order", order=None)
+    assert msg["error"]["code"] == "invalid"
