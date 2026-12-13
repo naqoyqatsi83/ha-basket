@@ -270,6 +270,8 @@ def ws_tick(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         vol.Required("type"): "basket/item/delete",
         vol.Required("list_id"): str,
         vol.Required("item_ids"): [str],
+        # sent with every item change; a delete always wins, so it is not used
+        vol.Optional("changed_at"): vol.All(int, vol.Range(min=1)),
     }
 )
 @_handle_errors

@@ -1,8 +1,12 @@
 """Tests for the basket/... websocket commands."""
 
+from pathlib import Path
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+
+from custom_components.basket import websocket
 
 
 async def test_lists_add_tick(hass: HomeAssistant, entry, hass_ws_client) -> None:
@@ -212,3 +216,44 @@ async def test_list_made_private_is_removed_for_others(
     await client.receive_json()
     store.update_list(lst["id"], private=True, user_id="someone-else")
     assert (await client.receive_json())["event"] == {"removed": lst["id"]}
+
+
+def test_fake_hass_fields_match() -> None:
+    """The demo's fake hass accepts the same fields as the commands here.
+
+    So the browser tests catch a field the integration would refuse (#3).
+    """
+    fake = (Path(__file__).parent.parent / "demo" / "fake-hass.js").read_text()
+    table = fake[
+        fake.index("export const FIELDS = {") : fake.index("};", fake.index("export const FIELDS"))
+    ]
+    in_fake = {
+        cmd: sorted(re.findall(r'"(\w+)"', fields))
+        for cmd, fields in re.findall(r'"(basket/[\w/]+)": \[([^\]]*)\]', table)
+    }
+    here = {}
+    for name in dir(websocket):
+        schema = getattr(getattr(websocket, name), "_ws_schema", None)
+        if schema:
+            keys = sorted(str(k) for k in schema.schema if str(k) not in ("type", "id"))
+            if keys:
+                here[getattr(websocket, name)._ws_command] = keys
+    assert in_fake == here
+
+
+async def test_delete_with_changed_at(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    """The UI sends changed_at with every item change, also with a delete (#3)."""
+    client = await hass_ws_client(hass)
+    store = entry.runtime_data
+    list_id = store.lists[0]["id"]
+    item = store.add_item(list_id, "Milk")
+    await client.send_json_auto_id(
+        {
+            "type": "basket/item/delete",
+            "list_id": list_id,
+            "item_ids": [item["id"]],
+            "changed_at": 5,
+        }
+    )
+    assert (await client.receive_json())["success"]
+    assert store.items(list_id) == []
