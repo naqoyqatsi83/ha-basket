@@ -7,6 +7,8 @@ STORAGE_VERSION = 1
 SAVE_DELAY = 1  # seconds
 
 CONF_LIST_NAME = "list_name"
+CONF_SIDEBAR = "sidebar"  # option: Basket as a page in the sidebar (default on)
+PANEL_URL = "basket"  # the sidebar page is at /basket
 DEFAULT_LIST_NAME = "Shopping"
 
 # Deleted item ids are kept this long, so that a phone that was offline

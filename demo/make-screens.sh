@@ -34,5 +34,10 @@ shot ask "ask=Batteries%20AA&q="
 
 "$IM" "$tmp/list-r.png" "$tmp/suggest-r.png" "$tmp/dark-r.png" -background none +smush 40 \
   -bordercolor none -border 24 -strip docs/screens.png
+# the sidebar page on a desktop screen
+"$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1.5 \
+  --window-size=1200,720 --virtual-time-budget=3000 --screenshot="$tmp/panel.png" \
+  "http://127.0.0.1:$PORT/demo/?panel=1" >/dev/null 2>&1
+"$IM" "$tmp/panel.png" -strip docs/panel.png
 for n in edit sections ask; do "$IM" "$tmp/$n-r.png" -strip "docs/$n.png"; done
 ls -la docs

@@ -15,7 +15,7 @@ Home Assistant.
 
 ![Basket: a list grouped by shop sections, suggestions while typing, and the Slovak dark view](docs/screens.png)
 
-> Status: **work in progress, not released.** The integration and the dashboard card work. The shop app that
+> Status: **work in progress, not released.** The integration, the sidebar page and the dashboard card work. The shop app that
 > works offline is next (see *roadmap*).
 
 ## features
@@ -34,7 +34,11 @@ Home Assistant.
   item that is in the basket puts it back on the list.
 - **Normal Home Assistant to-do lists:** each list is a to-do entity, so the to-do page, voice assistants
   ("add bread to groceries") and automations keep working, and their changes show up in Basket.
+- **Its own page in the sidebar**, like Home Assistant's to-do lists, and a **card** for your dashboards. On a
+  wide screen the lists are a column on the left; on a phone they are tabs.
 - **English and Slovak**, chosen from your Home Assistant language. Light and dark themes.
+
+![The Basket page in the sidebar on a desktop screen: lists on the left, the list grouped by section](docs/panel.png)
 
 | edit an item | sections in shop order | a new item asks for its section |
 |---|---|---|
@@ -47,7 +51,8 @@ Home Assistant.
 1. HACS > three dots > *Custom repositories*: add `https://github.com/naqoyqatsi83/ha-basket`, type
    *Integration*.
 2. Download *Basket* and restart Home Assistant.
-3. *Settings > Devices & services > Add integration > Basket*. Name your first list.
+3. *Settings > Devices & services > Add integration > Basket*. Name your first list. *Basket* appears in the
+   sidebar.
 
 ### manual
 
@@ -55,6 +60,12 @@ Copy `custom_components/basket/` into the `custom_components/` folder of your Ho
 add the integration as above.
 
 Home Assistant 2026.10 or newer.
+
+## the sidebar page
+
+*Basket* in the sidebar opens all lists on one page, for every user. Don't want it? *Settings > Devices &
+services > Basket > Configure* and turn off *Show Basket in the sidebar*; the card keeps working. Each user can
+also hide it from their own sidebar: profile > *Change the order and hide items from the sidebar*.
 
 ## the card
 
@@ -111,7 +122,7 @@ administrators still see it on Home Assistant's to-do page. It is not access con
 | part | what it does |
 |---|---|
 | integration (`custom_components/basket/`) | runs inside Home Assistant. Provides each list as a to-do entity, stores what to-do lists can't hold (sections, shop order, item memory, list owner and sharing) and offers it over Home Assistant's websocket API (`basket/...` commands) |
-| card (`frontend/basket-card.js`) | the list UI on dashboards; uses the dashboard's connection |
+| sidebar page and card (`frontend/`) | the list UI as a page of its own and as a dashboard card; both use Home Assistant's connection |
 | shop app | (coming) the same UI as an installable web app that works offline |
 
 Every change carries the time it was made on the phone and an id made there, so a phone that was offline can send
@@ -123,8 +134,8 @@ its changes later: the newest change of each field wins, and a deleted item stay
   a syntax check of the JavaScript and the card tests in headless Chromium. Set up the Python environment once:
   `uv venv -p 3.14 .venv && uv pip install -p .venv/bin/python -r requirements_test.txt`.
 - `demo/index.html` shows the card with made-up lists and a fake Home Assistant: serve the repo
-  (`python3 -m http.server`) and open `/demo/`. Options: `?lang=sk`, `dark=1`, `q=mi`, `sheet=item|cats|list|new`,
-  `live=1` (another phone ticks items).
+  (`python3 -m http.server`) and open `/demo/`. Options: `?panel=1` (the sidebar page, `narrow=1` as on a phone),
+  `lang=sk`, `dark=1`, `q=mi`, `sheet=item|cats|list|new`, `live=1` (another phone ticks items).
 - `bash demo/make-screens.sh` rebuilds the pictures in `docs/` from the demo.
 
 ## license

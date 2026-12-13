@@ -58,6 +58,12 @@ or design.
   state plus a queue of pending changes (`applyOp`); a change leaves the queue when the server answers. Sheets are
   a modal `<dialog>` and messages a popover, so they stay on screen on long cards. Typed text in an open sheet
   survives re-renders. Section colors come from a fixed palette by position.
+- **Sidebar page (owner's wish, 2026-12-13):** besides the card, Basket is a page in the sidebar like HA's to-do
+  lists: `frontend/basket-panel.js` (`basket-panel`, same `BasketView`), registered with
+  `panel_custom.async_register_panel` at `/basket` for all users; option `sidebar` (options flow, default on).
+  `BasketView` adds the class `wide` from 700 px (panel 760 px): lists become a left column, the list title with its
+  menu sits above the items. Width is measured on connect and by a ResizeObserver (which headless Chromium with
+  virtual time does not fire).
 - **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
   renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
   is sent to the UI, so suggestions are computed there (they will work offline).

@@ -21,6 +21,7 @@ const css = `
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 input { font: inherit; color: inherit; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+[hidden] { display: none !important; }
 .bar { display: flex; align-items: center; gap: 6px; padding: 10px 10px 0; }
 .tabs { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
@@ -28,6 +29,24 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tab.on { background: var(--b-accent); color: var(--b-on-accent); }
 .tab .n { font-size: 12px; opacity: .75; }
 .tab svg { width: 14px; height: 14px; }
+.tab .lbl, .ltitle { display: none; }
+/* Wide (a panel, or a big card): the lists in a column on the left, like the to-do page. */
+:host(.wide) .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-content: start; }
+:host(.wide) .bar { grid-column: 1; grid-row: 1 / span 5; flex-direction: column; align-items: stretch; padding: 12px 8px;
+  border-right: 1px solid var(--divider-color, #e3e3e8); }
+:host(.wide) .bar > .menu { display: none; }
+:host(.wide) .tabs { flex-direction: column; overflow: visible; gap: 2px; flex: none; }
+:host(.wide) .tab { background: none; border-radius: 10px; padding: 10px 12px; font-weight: 400; }
+:host(.wide) .tab .n { margin-left: auto; }
+:host(.wide) .tab .lbl { display: inline; }
+:host(.wide) .tab.on { background: color-mix(in srgb, var(--b-accent) 15%, transparent); color: var(--b-accent); font-weight: 600; }
+:host(.wide) .tab svg { width: 16px; height: 16px; }
+:host(.wide) .ltitle { display: flex; align-items: center; gap: 8px; padding: 14px 8px 0 18px; font-size: 22px; font-weight: 600; min-width: 0; }
+:host(.wide) .ltitle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:host(.wide) .ltitle .menu { margin-left: auto; }
+:host(.wide) .add, :host(.wide) .quick, :host(.wide) .body, :host(.wide) .ltitle { grid-column: 2; }
+:host(.wide) .add { padding: 12px 16px; }
+:host(.wide) .sugg { left: 16px; right: 68px; }
 .icon { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: var(--secondary-text-color, #6b6c75); }
 .icon:hover { background: var(--b-soft); }
 .add { display: flex; gap: 8px; padding: 10px; position: relative; }
@@ -221,9 +240,43 @@ export class BasketView extends HTMLElement {
 
   get storageKey() { return "basket-card:list"; }
 
-  connectedCallback() { this._resubscribe(); this._render(); }
+  /** Use Home Assistant's frontend connection (card and panel). */
+  useHass(hass) {
+    this._hass = hass;
+    this.lang = (hass.locale && hass.locale.language) || hass.language;
+    if (hass.connection !== this._conn) {
+      this._conn = hass.connection;
+      this.setBackend({
+        subscribe: (onEvent) => hass.connection.subscribeMessage(onEvent, { type: "basket/subscribe" }),
+        call: (msg) => this._hass.callWS(msg),
+      });
+    }
+  }
+
+  /** From this width on, the lists are a column on the left. */
+  get wideFrom() { return 700; }
+
+  connectedCallback() {
+    this._resubscribe();
+    this._render();
+    // Wide or not: measured now, and again whenever the size changes.
+    this._setWidth(this.getBoundingClientRect().width);
+    if (!this._resize && globalThis.ResizeObserver) {
+      this._resize = new ResizeObserver((entries) => this._setWidth(entries[entries.length - 1].contentRect.width));
+    }
+    if (this._resize) this._resize.observe(this);
+  }
+
+  _setWidth(width) {
+    if (width > 0) this.classList.toggle("wide", width >= this.wideFrom);
+  }
 
   disconnectedCallback() {
+    if (this._resize) this._resize.disconnect();
+    this._closeSubscription();
+  }
+
+  _closeSubscription() {
     const unsub = this._unsub;
     this._unsub = null;
     if (unsub) unsub.then((f) => f && f()).catch(() => {});
@@ -231,7 +284,7 @@ export class BasketView extends HTMLElement {
 
   _resubscribe() {
     if (!this.isConnected || !this._backend) return;
-    this.disconnectedCallback();
+    this._closeSubscription();
     this._unsub = Promise.resolve(this._backend.subscribe((ev) => this._onEvent(ev))).catch((err) => {
       this._error = (err && err.message) || String(err);
       this._render();
@@ -346,6 +399,7 @@ export class BasketView extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${css}</style><div class="wrap">
       <div class="bar"><div class="tabs"></div>
         <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button></div>
+      <div class="ltitle"></div>
       <form class="add"><input class="entry" autocomplete="off" enterkeyhint="done" placeholder="${esc(this.t("add_placeholder"))}">
         <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button><div class="sugg" hidden></div></form>
       <div class="chips quick" hidden></div><div class="body"></div>
@@ -459,7 +513,9 @@ export class BasketView extends HTMLElement {
       : state.lists.map((l) => {
         const open = (state.items[l.id] || []).filter((i) => !i.done).length;
         return `<button class="tab ${list && l.id === list.id ? "on" : ""}" data-list="${esc(l.id)}">${l.private ? icon("lock") : ""}${esc(l.name)}<span class="n">${open || ""}</span></button>`;
-      }).join("") + `<button class="tab" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}</button>`;
+      }).join("") + `<button class="tab" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}<span class="lbl">${esc(this.t("new_list"))}</span></button>`;
+    root.querySelector(".ltitle").innerHTML = list ? `<span>${esc(list.name)}</span>${list.private ? icon("lock") : ""}
+      <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button>` : "";
     body.innerHTML = list ? this._renderList(state, list) : `<div class="empty">${esc(this.t("no_list", { name: this._fixedList || "" }))}</div>`;
     this._renderSuggestions();
     // The sheet is a modal dialog (always on screen, also on a long card).

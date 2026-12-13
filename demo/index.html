@@ -12,22 +12,27 @@
 <!--
   The Basket card outside Home Assistant, with made-up lists and a fake hass.
   URL options: lang=sk, dark=1, w=<px>, list=<name>, latency=<ms>,
+  panel=1 (the sidebar page instead of the card; narrow=1 as on a phone),
   q=<text typed into the entry>, sheet=item|cats|list|new, basket=1 (open "in the basket"),
   ask=<item name> (show "section for" chips for that item), live=1 (another phone ticks items).
 -->
 <div id="box"></div>
 <script type="module">
 import "../custom_components/basket/frontend/basket-card.js";
+import "../custom_components/basket/frontend/basket-panel.js";
 import { FakeHass } from "./fake-hass.js";
 
 const p = new URLSearchParams(location.search);
 if (p.get("dark")) document.body.classList.add("dark");
 if (p.get("w")) document.getElementById("box").style.maxWidth = p.get("w") + "px";
-try { localStorage.removeItem("basket-card:list"); } catch (e) {}
+try { localStorage.removeItem("basket-card:list"); localStorage.removeItem("basket-panel:list"); } catch (e) {}
+const panel = !!p.get("panel");
+if (panel) { document.body.classList.add("bare"); document.getElementById("box").style.maxWidth = "none"; }
 
 const hass = new FakeHass({ language: p.get("lang") || "en", latency: +(p.get("latency") ?? 60) });
-const card = document.createElement("basket-card");
-card.setConfig(p.get("list") ? { type: "custom:basket-card", list: p.get("list") } : { type: "custom:basket-card" });
+const card = document.createElement(panel ? "basket-panel" : "basket-card");
+if (panel) card.narrow = !!p.get("narrow");
+else card.setConfig(p.get("list") ? { type: "custom:basket-card", list: p.get("list") } : { type: "custom:basket-card" });
 card.hass = hass;
 document.getElementById("box").appendChild(card);
 window.hass = hass;

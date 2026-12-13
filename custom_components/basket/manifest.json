@@ -2,7 +2,8 @@
   "domain": "basket",
   "name": "Basket",
   "after_dependencies": [
-    "frontend"
+    "frontend",
+    "panel_custom"
   ],
   "categories": [
     "productivity_information.shopping_groceries",
