@@ -5,6 +5,8 @@
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="MIT License">
 </p>
 
+<img src="custom_components/basket/brand/icon.png" alt="" width="96" align="right">
+
 # Basket
 
 A shopping list for Home Assistant: several lists, items grouped in the order of the shop, suggestions from what
