@@ -20,7 +20,7 @@ Home Assistant.
 
 ## features
 
-- **Several lists**, such as groceries, drugstore or a party. Shared with the household by default; a list can be
+- **Several lists**, such as groceries, drugstore or a party, in the order you choose. Shared with the household by default; a list can be
   private to the person who made it.
 - **Sections in shop order:** items are grouped by section (fruit and vegetables, bakery, dairy, ...), in the order
   you walk through the shop. Change the order, rename sections or add your own.

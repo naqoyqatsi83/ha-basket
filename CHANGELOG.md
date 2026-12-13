@@ -37,9 +37,11 @@ All notable changes to this project are documented here, in the form of
 - Dates: items added before today show their age on the row (*3 d*, *2 wk*); the item editor says when and by
   whom an item was added and when it last changed; the list sheet shows when the list was created and last
   changed. The integration stores the name of the user who adds an item and a list's last change.
+- *Order of lists* in the list menu: move lists up and down (websocket command `basket/list/order`). A private
+  list of someone else keeps its place.
 - The basket (ticked items) is open by default; closing it is remembered on the device.
 - Emptying the basket asks first: *Empty the basket? 3 ticked items leave the list.*
-- *Snow* in the list menu: snowflakes fall over Basket. Off by default, remembered on the device; still flakes when
+- *Snow* in the list menu: snowflakes (mostly small ones) fall over Basket. Off by default, remembered on the device; still flakes when
   the device asks for reduced motion.
 - *Shop app (offline)* in the list menu of the card and the sidebar page: the app's address (Home Assistant's
   external URL, or this one) with a QR code and an *Open* button. The QR code is made in the browser (no library).

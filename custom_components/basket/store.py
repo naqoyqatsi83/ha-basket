@@ -236,6 +236,21 @@ class BasketStore:
         self._notify("categories")
 
     @callback
+    def order_lists(self, order: list[str], user_id: str | None = None) -> None:
+        """Put the lists a user sees in the given order.
+
+        Lists hidden from the user (private ones of others) keep their place;
+        the user's visible lists fill their own places in the new order.
+        Visible ids not given keep their order after the given ones.
+        """
+        visible = self.visible_lists(user_id)
+        by_id = {lst["id"]: lst for lst in visible}
+        given = [by_id[lid] for lid in dict.fromkeys(order) if lid in by_id]
+        new = iter(given + [lst for lst in visible if lst not in given])
+        self.data["lists"] = [next(new) if _visible(lst, user_id) else lst for lst in self.lists]
+        self._notify("lists")
+
+    @callback
     def order_categories(self, order: list[str]) -> None:
         """Put categories in the given order. Ids not given keep their place
         after the given ones; unknown ids are ignored."""

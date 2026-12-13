@@ -63,6 +63,7 @@ export const FIELDS = {
   "basket/item/update": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
   "basket/list/create": ["name", "private"],
   "basket/list/delete": ["list_id"],
+  "basket/list/order": ["order"],
   "basket/list/update": ["list_id", "name", "private"],
   "basket/memory/forget": ["name"],
 };
@@ -207,6 +208,12 @@ export class FakeHass {
         }
         this.emit({ categories: d.categories });
         return null;
+      case "basket/list/order": {
+        const pos = new Map(msg.order.map((id, n) => [id, n]));
+        d.lists.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+        this.emit({ order: d.lists.map((l) => l.id) });
+        return null;
+      }
       case "basket/category/order": {
         const pos = new Map(msg.order.map((id, n) => [id, n]));
         d.categories.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
