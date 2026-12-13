@@ -154,6 +154,15 @@ async function run() {
   const qnum = root.querySelector('dialog.sheet [name="qnum"]');
   ok(qnum.value === "6" && root.querySelector("dialog.sheet .unit.on").textContent === "pcs", "editor: quantity as amount and unit");
   ok(root.querySelector("dialog.sheet").open, "editor opens as a dialog");
+  {
+    // the phone's navigation bar, as Home Assistant's companion app gives it (#2)
+    const sheet = root.querySelector("dialog.sheet");
+    card.style.setProperty("--safe-area-inset-bottom", "48px");
+    const narrow = innerWidth < 600;
+    ok(getComputedStyle(sheet).getPropertyValue("--b-safe-bottom").trim() === "48px", "sheet reads the navigation bar height");
+    ok(getComputedStyle(sheet).paddingBottom === (narrow ? "64px" : "16px"), "sheet buttons kept above the navigation bar");
+    card.style.removeProperty("--safe-area-inset-bottom");
+  }
   nameField.value = "Typed name";
   hass.handle({ type: "basket/item/add", list_id: "groceries", name: "Onions" });
   await wait(20);

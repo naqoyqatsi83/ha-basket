@@ -39,6 +39,9 @@ All notable changes to this project are documented here, in the form of
 
 ### Fixed
 
+- On phones with on-screen navigation, the buttons at the bottom of a sheet (*Delete list*, *Cancel*, *Save*)
+  were under the navigation bar. Sheets and messages now keep above it (#2).
+
 - `+` next to an empty field did nothing; it now starts a new item: the cursor goes into the field and the section
   and quantity rows open (#1). The section and quantity rows show whenever the field has the focus.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached

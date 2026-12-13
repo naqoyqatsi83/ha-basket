@@ -115,9 +115,12 @@ input.qn:focus { border-color: var(--b-accent); }
 .basket .head .t svg { transition: transform .15s; }
 .basket.open .head .t svg { transform: rotate(90deg); }
 .link { color: var(--b-accent); font-weight: 500; padding: 8px; }
-dialog.sheet { border: 0; padding: 16px; margin: auto auto 0; width: min(100%, 520px); max-width: 100%; max-height: 85vh;
+/* --b-safe-bottom: the height of the phone's navigation bar. Home Assistant's companion app gives it as
+   --safe-area-inset-bottom (its own dialogs use it); in a browser it is env(). */
+dialog.sheet { --b-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  border: 0; padding: 16px 16px calc(16px + var(--b-safe-bottom)); margin: auto auto 0; width: min(100%, 520px); max-width: 100%; max-height: 85vh;
   border-radius: 16px 16px 0 0; background: var(--b-pop); color: var(--primary-text-color, #1c1d21); overflow-y: auto; }
-@media (min-width: 600px) { dialog.sheet { margin: auto; border-radius: 16px; } }
+@media (min-width: 600px) { dialog.sheet { margin: auto; border-radius: 16px; padding-bottom: 16px; } }
 dialog.sheet:focus { outline: none; }
 dialog.sheet::backdrop { background: rgba(0,0,0,.4); }
 .sheet h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; display: flex; align-items: center; }
@@ -139,7 +142,7 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.4); }
 .check { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
 .check input { width: 20px; height: 20px; accent-color: var(--b-accent); }
 .note { font-size: 13px; color: var(--secondary-text-color, #6b6c75); margin: -4px 0 12px; }
-.toast { inset: auto 12px 16px; margin: 0 auto; max-width: 480px; border: 0; background: #323338; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+.toast { inset: auto 12px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); margin: 0 auto; max-width: 480px; border: 0; background: #323338; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
 .state { padding: 24px 16px; color: var(--secondary-text-color, #6b6c75); text-align: center; }
 `;
 
