@@ -1,0 +1,16 @@
+{
+  "name": "Basket",
+  "short_name": "Basket",
+  "description": "Shopping lists from Home Assistant, also offline in the shop.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f3f5",
+  "theme_color": "#2f8a5f",
+  "icons": [
+    { "src": "../basket_files/app/icon-192.png?v=__VERSION__", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../basket_files/app/icon-512.png?v=__VERSION__", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../basket_files/app/icon-maskable-512.png?v=__VERSION__", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

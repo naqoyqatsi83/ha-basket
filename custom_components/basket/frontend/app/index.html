@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basket</title>
+<!-- Served by the Basket integration at <Home Assistant>/basket-app/; __VERSION__ is filled in. -->
+<link rel="manifest" href="./manifest.webmanifest?v=__VERSION__">
+<link rel="icon" href="../basket_files/app/icon-192.png?v=__VERSION__">
+<link rel="apple-touch-icon" href="../basket_files/app/icon-192.png?v=__VERSION__">
+<meta name="theme-color" content="#2f8a5f">
+<style>
+  :root { color-scheme: light dark; --primary-background-color: #f2f3f5; --card-background-color: #fff;
+    --primary-text-color: #1c1d21; --secondary-text-color: #6b6c75; --divider-color: #e3e3e8; --error-color: #c62828; }
+  @media (prefers-color-scheme: dark) {
+    :root { --primary-background-color: #111214; --card-background-color: #1d1e22; --primary-text-color: #e8e8ec;
+      --secondary-text-color: #9a9ba3; --divider-color: #33343a; --error-color: #ef5350; }
+  }
+  html, body { margin: 0; background: var(--primary-background-color); }
+  basket-app { display: block; }
+</style>
+</head>
+<body>
+<basket-app></basket-app>
+<script type="module" src="../basket_files/app/basket-app.js?v=__VERSION__"></script>
+<script>
+  // The service worker keeps the app's files on the phone, so it opens without a connection.
+  if ("serviceWorker" in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    // A new version took over: load it (not on the first install).
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) location.reload(); });
+  }
+</script>
+</body>
+</html>

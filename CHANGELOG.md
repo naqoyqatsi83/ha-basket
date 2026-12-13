@@ -28,6 +28,15 @@ All notable changes to this project are documented here, in the form of
   On wide screens (the page or a big card) the lists are a column on the left.
 - Demo page with made-up data and a fake hass, card tests in headless Chromium, README with screenshots.
 
+- The shop app at `<Home Assistant>/basket-app`: the Basket UI as an installable web app (PWA). Logs in with
+  Home Assistant's login page (tokens kept on the phone, renewed by themselves), opens without a connection with
+  the last state, keeps ticks, new items and item changes in a queue on the phone and sends them in order when
+  the connection is back. A line on top shows *offline* and the number of waiting changes. A service worker keeps
+  the app's files and loads a new version of Basket at the next start. No library: a small websocket client of
+  its own.
+- The card and the sidebar page keep changes made while Home Assistant's connection is down and send them when
+  it is back, with the same status line.
+
 ### Fixed
 
 - `+` next to an empty field did nothing; it now starts a new item: the cursor goes into the field and the section

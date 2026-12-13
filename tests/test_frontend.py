@@ -48,3 +48,29 @@ async def test_sidebar_page_and_card_loaded(hass: HomeAssistant) -> None:
 async def test_no_sidebar_page_when_turned_off(hass: HomeAssistant) -> None:
     _extra_js, register, _remove = await _setup_with_frontend(hass, {CONF_SIDEBAR: False})
     register.assert_not_called()
+
+
+async def test_app_files(hass: HomeAssistant, entry, hass_client_no_auth) -> None:
+    """The shop app loads without a login (it logs in itself), with the version filled in."""
+    client = await hass_client_no_auth()
+    resp = await client.get("/basket-app/")
+    assert resp.status == 200
+    assert resp.headers["Content-Type"].startswith("text/html")
+    assert resp.headers["Cache-Control"] == "no-cache"
+    page = await resp.text()
+    assert "__VERSION__" not in page
+    version = hass.data[DOMAIN]
+    assert f"../basket_files/app/basket-app.js?v={version}" in page
+
+    sw = await (await client.get("/basket-app/sw.js")).text()
+    assert f'const VERSION = "{version}";' in sw
+    manifest = await client.get("/basket-app/manifest.webmanifest")
+    assert manifest.headers["Content-Type"].startswith("application/manifest+json")
+    assert (await manifest.json())["start_url"] == "./"
+
+    resp = await client.get("/basket-app", allow_redirects=False)
+    assert resp.status == 302
+    assert resp.headers["Location"] == "basket-app/"
+    assert (await client.get("/basket-app/other.js")).status == 404
+    for name in ("app/basket-app.js", "app/icon-192.png", "basket-ui.js"):
+        assert (await client.get(f"/basket_files/{name}")).status == 200, name
