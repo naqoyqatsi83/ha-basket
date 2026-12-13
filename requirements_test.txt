@@ -1,0 +1,2 @@
+# Pinned to the newest release for the Home Assistant version we test against.
+pytest-homeassistant-custom-component==0.13.375

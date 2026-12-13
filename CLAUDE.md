@@ -4,7 +4,9 @@ A shopping list for Home Assistant that works offline in the shop: a custom inte
 lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
 integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
 
-Status (2026-12-13): repo set up, nothing built. Next: the plan below, step 1.
+Status (2026-12-13): steps 1 and 2 done (integration, card, demo, README with screenshots; all checks green).
+Next: step 3, the PWA. The owner will test from HACS (private repo as custom repository) once `main` has a
+version: ask before merging to `main`.
 
 ## requirements (from the owner, 2026-12-13)
 
@@ -40,6 +42,27 @@ or design.
   URL HA has.
 - **Card:** the same UI code as a custom element on dashboards (uses the dashboard's `hass`, no own login).
 - **Import:** one-time import from HA's built-in shopping list (`todo.shopping_list`) or any to-do entity.
+- **Decided while building (step 1):** one config entry holds all lists (`single_config_entry`); the config flow
+  only names the first list. The to-do description carries the item's quantity (free text, "2 l"). Every item
+  field has its own change time (ms since the epoch, sent by the phone as `changed_at`); an older change of a
+  field is ignored. The phone may make item ids itself, so a replayed add is not doubled. Deleted ids are kept 30
+  days (tombstones), so a late replay cannot bring an item back. A tick adds to the item's count in the memory.
+- **UI language:** English, plus a Slovak translation chosen from the HA user's language. Non-ASCII text (Slovak)
+  is stored as `\u` escapes in JSON files, so the repo stays ASCII.
+- Tests need Python 3.14.2+ (`uv venv -p 3.14 .venv`); `requirements_test.txt` pins
+  pytest-homeassistant-custom-component to the newest release (HA 2026.10.4 at the time).
+- **Card (step 2):** `frontend/basket-ui.js` holds the whole UI as the class `BasketView` (the PWA will extend
+  it too); `basket-card.js` only connects it to the dashboard's `hass`. The integration serves `frontend/` at
+  `/basket_files/` and loads the card with `add_extra_js_url` (`?v=` hash of the files). The view shows the server
+  state plus a queue of pending changes (`applyOp`); a change leaves the queue when the server answers. Sheets are
+  a modal `<dialog>` and messages a popover, so they stay on screen on long cards. Typed text in an open sheet
+  survives re-renders. Section colors come from a fixed palette by position.
+- **Sections** are the store's `categories`: default ones have `name: null` and are translated in the UI by id;
+  renamed or new ones carry a name. One shop order for all lists for now (per list is step 4). The item memory
+  is sent to the UI, so suggestions are computed there (they will work offline).
+- **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);
+  `tests/card-test.html` uses it; `demo/make-screens.sh` rebuilds `docs/*.png`. README images are relative links
+  for now; at the first release switch them to absolute `raw/main` links (HACS shows the README inside HA).
 - Plain JavaScript, no build step if at all possible (like the owner's other cards); if a dependency is needed
   (the websocket library), vendor a pinned copy with its license, never load code from a CDN at runtime.
 

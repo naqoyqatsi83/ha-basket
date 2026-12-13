@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket keeps your shopping lists. Name the first list; you can add more later.",
+        "data": {
+          "list_name": "Name of the first list"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Enter a name."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket is already set up. Add more lists in Basket itself."
+    }
+  }
+}

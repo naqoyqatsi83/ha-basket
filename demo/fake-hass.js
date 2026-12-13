@@ -1,0 +1,186 @@
+// A fake hass for the demo and the browser tests: it answers the basket/...
+// websocket commands in memory, like the integration does (events first,
+// then the result), with made-up data.
+
+const DAY = 86400000;
+const now = Date.now();
+
+function memoryKey(name) {
+  return String(name).trim().split(/\s+/).join(" ").toLowerCase();
+}
+
+export function demoData() {
+  const cats = ["produce", "bakery", "dairy", "meat", "frozen", "pantry", "drinks", "household", "personal"]
+    .map((id) => ({ id, name: null }));
+  let n = 0;
+  const item = (name, quantity, category, done = false) => ({
+    id: "demo" + String(++n).padStart(4, "0"), name, quantity, category, done, done_at: done ? now - n * 60000 : null,
+  });
+  const memory = {};
+  const remember = (name, quantity, category, count, daysAgo) => {
+    memory[memoryKey(name)] = { name, quantity, category, count, last_bought: now - daysAgo * DAY };
+  };
+  [
+    ["Milk", "2 l", "dairy", 41, 2], ["Bread", "", "bakery", 38, 1], ["Bananas", "1 kg", "produce", 30, 3],
+    ["Eggs", "10", "dairy", 22, 5], ["Butter", "", "dairy", 19, 6], ["Tomatoes", "500 g", "produce", 17, 4],
+    ["Coffee beans", "1 kg", "pantry", 12, 9], ["Mineral water", "6x 1.5 l", "drinks", 15, 3], ["Yogurt", "4", "dairy", 14, 4],
+    ["Chicken breast", "600 g", "meat", 11, 7], ["Toilet paper", "", "household", 8, 20], ["Toothpaste", "", "personal", 5, 30],
+    ["Rolls", "6", "bakery", 26, 1], ["Apples", "1 kg", "produce", 21, 6], ["Mozzarella", "2", "dairy", 9, 8],
+    ["Pasta", "", "pantry", 13, 10], ["Frozen peas", "", "frozen", 4, 25], ["Dish soap", "", "household", 6, 40],
+    ["Shampoo", "", "personal", 3, 50], ["Orange juice", "1 l", "drinks", 10, 5], ["Milk chocolate", "", "pantry", 7, 12],
+    ["Ice cream", "", "frozen", 5, 14], ["Salmon", "", "meat", 4, 18], ["Cucumber", "", "produce", 12, 4],
+  ].forEach((e) => remember(...e));
+  const lists = [
+    { id: "groceries", name: "Groceries", private: false, mine: false },
+    { id: "drugstore", name: "Drugstore", private: false, mine: true },
+    { id: "party", name: "Birthday party", private: true, mine: true },
+  ];
+  const items = {
+    groceries: [
+      item("Bananas", "1 kg", "produce"), item("Tomatoes", "500 g", "produce"), item("Cucumber", "", "produce"),
+      item("Rolls", "6", "bakery"), item("Milk", "2 l", "dairy"), item("Yogurt", "4", "dairy"),
+      item("Chicken breast", "600 g", "meat"), item("Coffee beans", "1 kg", "pantry"), item("Batteries AA", "4", null),
+      item("Bread", "", "bakery", true), item("Eggs", "10", "dairy", true), item("Butter", "", "dairy", true),
+    ],
+    drugstore: [item("Toothpaste", "", "personal"), item("Shampoo", "", "personal"), item("Dish soap", "", "household")],
+    party: [item("Candles", "", null), item("Balloons", "20", null), item("Cake", "", "bakery")],
+  };
+  return { lists, items, categories: cats, memory };
+}
+
+export class FakeHass {
+  constructor({ language = "en", latency = 60, data = demoData() } = {}) {
+    this.language = language;
+    this.locale = { language };
+    this.latency = latency;
+    this.data = data;
+    this.subs = new Set();
+    this.log = [];
+    const self = this;
+    this.connection = {
+      subscribeMessage(cb, msg) {
+        self.log.push(msg);
+        self.subs.add(cb);
+        setTimeout(() => cb(structuredClone(self.data)), self.latency);
+        return Promise.resolve(() => self.subs.delete(cb));
+      },
+    };
+  }
+
+  emit(ev) {
+    for (const cb of this.subs) cb(structuredClone(ev));
+  }
+
+  emitList(id) {
+    const lst = this.data.lists.find((l) => l.id === id);
+    if (lst) this.emit({ list: lst, items: this.data.items[id] });
+    else this.emit({ removed: id });
+  }
+
+  remember(item) {
+    const key = memoryKey(item.name), m = this.data.memory[key] || { count: 0, last_bought: null };
+    Object.assign(m, { name: item.name, quantity: item.quantity });
+    if (item.category) m.category = item.category;
+    this.data.memory[key] = m;
+    return key;
+  }
+
+  callWS(msg) {
+    this.log.push(msg);
+    return new Promise((resolve, reject) => setTimeout(() => {
+      try { resolve(this.handle(msg)); } catch (err) { reject(err); }
+    }, this.latency));
+  }
+
+  handle(msg) {
+    const d = this.data, items = d.items[msg.list_id];
+    const find = () => {
+      const it = items && items.find((i) => i.id === msg.item_id);
+      if (!it) throw { code: "not_found", message: "No item " + msg.item_id };
+      return it;
+    };
+    switch (msg.type) {
+      case "basket/item/add": {
+        if (!items) throw { code: "not_found", message: "No list" };
+        const mem = d.memory[memoryKey(msg.name)] || {};
+        const it = { id: msg.item_id || Math.random().toString(16).slice(2), name: msg.name.trim(),
+          quantity: msg.quantity ?? mem.quantity ?? "", category: msg.category !== undefined ? msg.category : mem.category ?? null,
+          done: !!msg.done, done_at: msg.done ? Date.now() : null };
+        items.push(it);
+        const key = this.remember(it);
+        this.emitList(msg.list_id);
+        this.emit({ memory: { [key]: d.memory[key] } });
+        return { item: it };
+      }
+      case "basket/item/update":
+      case "basket/item/tick": {
+        const it = find();
+        for (const f of ["name", "quantity", "category"]) if (f in msg) it[f] = msg[f];
+        const done = msg.type === "basket/item/tick" ? msg.done !== false : msg.done;
+        if (done !== undefined && done !== it.done) {
+          it.done = done;
+          it.done_at = done ? Date.now() : null;
+          if (done) {
+            const m = d.memory[memoryKey(it.name)] || {};
+            m.count = (m.count || 0) + 1;
+            m.last_bought = Date.now();
+            d.memory[memoryKey(it.name)] = m;
+          }
+        }
+        const key = this.remember(it);
+        this.emitList(msg.list_id);
+        this.emit({ memory: { [key]: d.memory[key] } });
+        return { item: it };
+      }
+      case "basket/item/delete":
+        d.items[msg.list_id] = items.filter((i) => !msg.item_ids.includes(i.id));
+        this.emitList(msg.list_id);
+        return null;
+      case "basket/list/create": {
+        const lst = { id: "list" + Date.now(), name: msg.name, private: !!msg.private, mine: true };
+        d.lists.push(lst);
+        d.items[lst.id] = [];
+        this.emitList(lst.id);
+        return { list: lst };
+      }
+      case "basket/list/update": {
+        const lst = d.lists.find((l) => l.id === msg.list_id);
+        if ("name" in msg) lst.name = msg.name;
+        if ("private" in msg) lst.private = msg.private;
+        this.emitList(lst.id);
+        return { list: lst };
+      }
+      case "basket/list/delete":
+        if (d.lists.length === 1) throw { code: "invalid", message: "The last list cannot be deleted" };
+        d.lists = d.lists.filter((l) => l.id !== msg.list_id);
+        delete d.items[msg.list_id];
+        this.emitList(msg.list_id);
+        return null;
+      case "basket/category/add": {
+        let cat = d.categories.find((c) => c.id === msg.category_id);
+        if (cat) cat.name = msg.name;
+        else d.categories.push((cat = { id: msg.category_id || "cat" + Date.now(), name: msg.name }));
+        this.emit({ categories: d.categories });
+        return { category: cat };
+      }
+      case "basket/category/delete":
+        d.categories = d.categories.filter((c) => c.id !== msg.category_id);
+        for (const [id, list] of Object.entries(d.items)) {
+          if (list.some((i) => i.category === msg.category_id)) {
+            list.forEach((i) => { if (i.category === msg.category_id) i.category = null; });
+            this.emitList(id);
+          }
+        }
+        this.emit({ categories: d.categories });
+        return null;
+      case "basket/category/order": {
+        const pos = new Map(msg.order.map((id, n) => [id, n]));
+        d.categories.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9));
+        this.emit({ categories: d.categories });
+        return null;
+      }
+      default:
+        throw { code: "unknown_command", message: msg.type };
+    }
+  }
+}

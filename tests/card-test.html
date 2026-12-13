@@ -1,0 +1,135 @@
+<!doctype html><meta charset="utf-8"><title>card test</title><pre id="out"></pre>
+<!-- The Basket card with the fake hass. Every line should say PASS. -->
+<div id="box" style="width:420px"></div>
+<script type="module">
+import "../custom_components/basket/frontend/basket-card.js";
+import { parseEntry, suggest, memoryKey } from "../custom_components/basket/frontend/basket-ui.js";
+import { FakeHass } from "../demo/fake-hass.js";
+
+const log = [];
+const ok = (c, w) => log.push((c ? "PASS " : "FAIL ") + w);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const done = () => { document.getElementById("out").textContent = log.join("\n"); };
+
+async function run() {
+  // pure helpers
+  const pe = (t) => JSON.stringify(parseEntry(t));
+  ok(pe("milk 2 l") === '{"name":"milk","quantity":"2 l"}', "parse: name and quantity with unit");
+  ok(pe(" eggs   10 ") === '{"name":"eggs","quantity":"10"}', "parse: number at the end");
+  ok(pe("2 kg potatoes") === '{"name":"potatoes","quantity":"2 kg"}', "parse: quantity first");
+  ok(pe("7up") === '{"name":"7up","quantity":""}' && pe("Batteries AA") === '{"name":"Batteries AA","quantity":""}', "parse: no quantity");
+  const mem = { "mineral water": { name: "Mineral water", count: 15 }, "milk chocolate": { name: "Milk chocolate", count: 7 },
+    milk: { name: "Milk", count: 40 }, "salami": { name: "Salami", count: 50 } };
+  const names = (q, ex) => suggest(mem, q, new Set(ex)).map((e) => e.name).join(",");
+  ok(names("mi", ["milk"]) === "Mineral water,Milk chocolate,Salami", "suggest: prefix first, most bought first, open items left out");
+  ok(names("choc") === "Milk chocolate", "suggest: start of a later word");
+  ok(names("ami") === "Salami", "suggest: inside a word");
+  ok(memoryKey("  Milk   Chocolate ") === "milk chocolate", "memory key like the integration");
+
+  // the card
+  const hass = new FakeHass({ latency: 30 });
+  try { localStorage.removeItem("basket-card:list"); } catch (e) {}
+  const card = document.createElement("basket-card");
+  card.setConfig({ type: "custom:basket-card" });
+  card.hass = hass;
+  document.getElementById("box").appendChild(card);
+  await wait(150);
+  const root = card.shadowRoot;
+  const secs = () => [...root.querySelectorAll(".body .sec")].map((s) => s.firstChild.nextSibling.textContent);
+  const rows = () => [...root.querySelectorAll(".body > .item .name")].map((n) => n.textContent);
+  ok([...root.querySelectorAll(".tab")].map((t) => t.textContent).join("|") === "Groceries9|Drugstore3|Birthday party3|", "tabs with open counts and a new-list tab");
+  ok(secs().join("|") === "Fruit and vegetables|Bakery|Dairy and eggs|Meat and fish|Pantry|Other", "sections in shop order, other last");
+  ok(root.querySelector(".basket .t").textContent.trim() === "In the basket (3)", "ticked items in the basket");
+
+  // add from the entry: section from the memory, shown before the server answers
+  const input = root.querySelector(".entry");
+  input.value = "Mozzarella 3";
+  root.querySelector(".add").requestSubmit();
+  ok(rows().indexOf("Mozzarella") === 6 && rows()[5] === "Yogurt" && root.querySelector(".item.pending"), "new item shown at once in its remembered section");
+  await wait(120);
+  const added = hass.data.items.groceries.find((i) => i.name === "Mozzarella");
+  ok(added && added.quantity === "3" && added.category === "dairy", "added on the server with quantity and section");
+  ok(/^[0-9a-f]{32}$/.test(added.id), "item id made by the card");
+  const addMsg = hass.log.find((m) => m.type === "basket/item/add");
+  ok(addMsg && addMsg.changed_at > 0, "change carries changed_at");
+  ok(!root.querySelector(".item.pending"), "pending mark gone after the answer");
+
+  // the same name again: no second line
+  input.value = "milk";
+  root.querySelector(".add").requestSubmit();
+  await wait(80);
+  ok(hass.data.items.groceries.filter((i) => i.name === "Milk").length === 1, "an open item is not added twice");
+  ok(root.querySelector(".toast").textContent === "Milk is already on the list.", "message for an item already there");
+
+  // an item in the basket goes back on the list
+  input.value = "Bread";
+  root.querySelector(".add").requestSubmit();
+  await wait(100);
+  const bread = hass.data.items.groceries.filter((i) => i.name === "Bread");
+  ok(bread.length === 1 && !bread[0].done, "a ticked item is put back instead of added again");
+
+  // an unknown item: the card asks for its section
+  input.value = "Lightbulbs";
+  root.querySelector(".add").requestSubmit();
+  await wait(100);
+  const ask = root.querySelector(".quick");
+  ok(!ask.hidden && ask.textContent.startsWith("Section for Lightbulbs:"), "asks for the section of a new item");
+  ask.querySelector('[data-setcat="household"]').click();
+  await wait(100);
+  ok(hass.data.items.groceries.find((i) => i.name === "Lightbulbs").category === "household" && ask.hidden, "section set, question gone");
+
+  // tick
+  const tomato = [...root.querySelectorAll(".body > .item")].find((r) => r.textContent.includes("Tomatoes"));
+  tomato.querySelector(".main").click();
+  ok(!rows().includes("Tomatoes"), "ticked item leaves the list at once");
+  await wait(100);
+  ok(hass.data.items.groceries.find((i) => i.name === "Tomatoes").done === true, "tick reaches the server");
+
+  // a change from another phone
+  hass.handle({ type: "basket/item/add", list_id: "groceries", name: "Garlic", category: "produce" });
+  await wait(20);
+  ok(rows().includes("Garlic"), "change from elsewhere shows up");
+
+  // section order
+  root.querySelector(".menu").click();
+  root.querySelector('[data-act="cats"]').click();
+  root.querySelector('[data-catmove="bakery:-1"]').click();
+  ok(secs()[0] === "Bakery", "moved section first at once");
+  await wait(100);
+  ok(hass.data.categories[0].id === "bakery", "order saved");
+
+  // typed text in a sheet survives a re-render
+  root.querySelector('[data-act="close"]').click();
+  root.querySelector(".body > .item [data-edit]").click();
+  const nameField = root.querySelector('dialog.sheet [name="name"]');
+  ok(root.querySelector("dialog.sheet").open, "editor opens as a dialog");
+  nameField.value = "Typed name";
+  hass.handle({ type: "basket/item/add", list_id: "groceries", name: "Onions" });
+  await wait(20);
+  ok(root.querySelector('dialog.sheet [name="name"]').value === "Typed name", "typed text kept when a change arrives");
+  root.querySelector('[data-act="close"]').click();
+  ok(!root.querySelector("dialog.sheet").open, "editor closes");
+
+  // an error: the change is undone and a message shown
+  card._send({ type: "basket/item/tick", list_id: "groceries", item_id: "gone" });
+  await wait(100);
+  ok(root.querySelector(".toast").textContent.startsWith("Not saved:") && card._pending.length === 0, "failed change dropped with a message");
+
+  // switch list
+  root.querySelector('[data-list="drugstore"]').click();
+  ok(rows().join(",") === "Dish soap,Toothpaste,Shampoo", "other list, its sections");
+
+  // fixed list and Slovak
+  const hass2 = new FakeHass({ language: "sk", latency: 10 });
+  const card2 = document.createElement("basket-card");
+  card2.setConfig({ type: "custom:basket-card", list: "drugstore" });
+  card2.hass = hass2;
+  document.getElementById("box").appendChild(card2);
+  await wait(60);
+  const r2 = card2.shadowRoot;
+  ok(r2.querySelectorAll(".tab").length === 1 && r2.querySelector(".tab").textContent === "Drugstore", "list: shows only that list");
+  ok(r2.querySelector(".entry").placeholder.startsWith("Pridajte") && r2.querySelector(".sec").textContent.includes("Dom\u00e1cnos\u0165"), "Slovak texts");
+}
+
+run().catch((e) => ok(false, "error: " + (e.stack || e))).finally(done);
+</script>

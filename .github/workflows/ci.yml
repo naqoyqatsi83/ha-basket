@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set up Python and test dependencies
+        run: |
+          uv venv -p 3.14 .venv
+          uv pip install -p .venv/bin/python -r requirements_test.txt
+      - name: Tests
+        # Chrome is preinstalled on the runner, as are Node and Python.
+        run: CHROME=$(command -v google-chrome) bash tests/run.sh
