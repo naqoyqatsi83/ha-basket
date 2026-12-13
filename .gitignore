@@ -1,0 +1,5 @@
+CLAUDE.local.md
+__pycache__/
+*.pyc
+.venv/
+node_modules/

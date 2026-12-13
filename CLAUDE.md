@@ -1,0 +1,74 @@
+# Basket
+
+A shopping list for Home Assistant that works offline in the shop: a custom integration (Python) that provides the
+lists as to-do entities and stores the extra data, a PWA (the shop app) and a dashboard card, all shipped as one HACS
+integration. Meant for HACS; MIT licensed. `README.md` describes it for users.
+
+Status (2026-12-13): repo set up, nothing built. Next: the plan below, step 1.
+
+## requirements (from the owner, 2026-12-13)
+
+The owner used a commercial Android shopping-list app that added ads and asked for more money. Basket replaces it:
+the same kind of functionality, but its own name, look and code; don't copy any existing app's name, texts, icons
+or design.
+
+1. **Several lists.** Shared with the household by default; a list can be **private** to its creator (hidden in
+   Basket for others; HA has no per-user entity permissions, so this is not access control, and the README says
+   so).
+2. **Categories / aisles:** items grouped by shop section, in a per-list or per-shop order the user can change; the
+   category of an item is remembered and reused.
+3. **Suggestions from history:** typing offers known items with their last quantity and category; frequent items
+   are quick to add.
+4. **Shared live:** changes appear on the other phones at once (HA's websocket subscriptions).
+5. **Offline in the shop (must):** the app opens without a connection and shows the last state; ticks and new items
+   are queued and synced later. A Lovelace card alone can't do this: the HA companion app shows no dashboard
+   offline. Hence the PWA.
+
+## design (proposed; change it if building shows a better way, and say why here)
+
+- **Integration** `custom_components/basket/`: config flow (no YAML), one `TodoListEntity` per list (so voice,
+  automations and HA's to-do page work), storage with `homeassistant.helpers.storage.Store` (lists, items,
+  categories and their order, item memory: name -> category, last quantity, count, last bought; list owner =
+  HA user id, shared flag), websocket commands under `basket/...` (list, subscribe, add, update, tick, reorder,
+  suggestions, create list, set private). Item changes made in HA's own to-do UI or by voice must land in the same
+  store.
+- **Shop app (PWA):** static files served by the integration (`hass.http.register_static_path` or
+  `async_register_static_paths`), a manifest and a service worker. Auth with HA's own OAuth flow
+  (`home-assistant-js-websocket` style: `/auth/authorize` + `/auth/token`, refresh token kept on the device); no
+  long-lived tokens to paste. IndexedDB for the lists and the queue of changes; replay on reconnect, last write wins
+  per field, a tick never lost. It must work under a sub-path and from outside the home through whatever external
+  URL HA has.
+- **Card:** the same UI code as a custom element on dashboards (uses the dashboard's `hass`, no own login).
+- **Import:** one-time import from HA's built-in shopping list (`todo.shopping_list`) or any to-do entity.
+- Plain JavaScript, no build step if at all possible (like the owner's other cards); if a dependency is needed
+  (the websocket library), vendor a pinned copy with its license, never load code from a CDN at runtime.
+
+## plan
+
+1. Integration skeleton: config flow, storage, one list as a to-do entity, websocket list/add/tick; tests with
+   `pytest-homeassistant-custom-component`.
+2. The UI as a card on top of those websocket commands (lists, categories, suggestions, ticking).
+3. The PWA: auth, service worker, IndexedDB cache and offline queue, install on the home screen.
+4. Private lists, category order per list, import from the built-in shopping list.
+5. README with pictures, `hacs.json`, CHANGELOG, CI (tests, hassfest, HACS validation once public), v0.1.0.
+
+## conventions
+
+As in the owner's other repos (LAN Flow Card, Run Calendar Card; paths in `CLAUDE.local.md`):
+
+- Branches: work on `dev`, `main` only gets releases (merge `dev` with `--no-ff`). Tags `v0.x.y`.
+- `tests/run.sh` runs every automated check; CI on GitHub runs it. A demo page with made-up data and a fake `hass`.
+- Every bug gets a GitHub issue first; `fix:` commits end with `Closes #N`.
+- Commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `test:`; lowercase, no period, under 70
+  characters; end with the `Co-Authored-By` line for Claude.
+- `CHANGELOG.md` in Keep a Changelog form, `[Unreleased]` on top.
+
+## rules
+
+- **Commits are anonymous:** this repo's git config is `user.name naqoyqatsi83`,
+  `user.email 47415995+naqoyqatsi83@users.noreply.github.com` (set on 2026-12-13). Check `git config user.email`
+  before every commit; never commit with another address.
+- **No personal data in the repo:** no real IPs, hostnames, entity names, names of people or anything else from the
+  owner's home. Examples and the demo use made-up names.
+- Ask the owner before anything outward-facing: making the repo public, releases, HACS submission.
+- Text: plain ASCII, short sentences.
