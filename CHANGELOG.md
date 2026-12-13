@@ -46,6 +46,7 @@ All notable changes to this project are documented here, in the form of
   back with the item. Stored in `.storage/basket_images/`, served to logged-in users only
   (`POST /api/basket/image?name=...`, `GET /api/basket/image/<id>`, websocket `basket/image/delete`); deleted
   with the memory entry. The shop app keeps the pictures of the items on its lists, for the shop without signal.
+  A new item can get its picture while it is typed (*Add picture* under the field); it is sent with the item.
 - The basket (ticked items) is open by default; closing it is remembered on the device.
 - Emptying the basket asks first: *Empty the basket? 3 ticked items leave the list.*
 - *Snow* in the list menu: snowflakes (mostly small ones) fall over Basket. Off by default, remembered on the device; still flakes when

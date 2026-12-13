@@ -39,7 +39,7 @@ Home Assistant.
   out; the item editor says who added it and when.
 - **A to Z** if you like it: `...` > *A to Z* sorts the items within each section, per list.
 - **Pictures** of items, for when you don't know what something looks like (a brand, a screw): take a photo or
-  pick one in the item editor. A small picture shows on the row; a tap shows it large. The picture belongs to the
+  pick one while adding the item, or later in the item editor. A small picture shows on the row; a tap shows it large. The picture belongs to the
   item's name, so it comes back the next time you add the item, and the shop app keeps it for the shop.
 - **Snow** for the winter, if you like: `...` > *Snow* on each phone.
 - **Normal Home Assistant to-do lists:** each list is a to-do entity, so the to-do page, voice assistants

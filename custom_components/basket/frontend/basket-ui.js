@@ -130,6 +130,10 @@ input.qn:focus { border-color: var(--b-accent); }
 .picrow .pic { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--b-soft); flex: none; }
 .picrow label.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--b-soft); cursor: pointer; }
 .picrow label.btn svg { width: 18px; height: 18px; }
+.dpic { display: flex; align-items: center; gap: 8px; padding: 6px 0 2px; }
+.dpic .pic { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; }
+.dpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dpic .chip svg { width: 16px; height: 16px; }
 .picbig { display: grid; place-items: center; min-height: 200px; width: 100%; cursor: zoom-out; }
 .picbig img { max-width: 100%; max-height: 70vh; border-radius: 12px; display: block; }
 .item.pending .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--b-accent); margin-left: 6px; vertical-align: middle; }
@@ -675,6 +679,10 @@ export class BasketView extends HTMLElement {
     if (!name) return;
     const quantity = d.text || formatQty(d.num, d.unit);
     this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet });
+    if (this._draftPic) {
+      this._sendPicture(this._draftPic.blob, name); // keeps the blob; shown under its own address
+      this._dropDraftPic();
+    }
     this._input.value = "";
     this._draft = null;
   }
@@ -741,6 +749,7 @@ export class BasketView extends HTMLElement {
       <div class="sugg" hidden></div><div class="composer" hidden></div>
       <div class="chips quick" hidden></div><div class="body"></div>
       <canvas class="snow" hidden></canvas>
+      <input type="file" accept="image/*" class="draftfile" hidden>
       <dialog class="sheet" tabindex="-1"></dialog><div class="toast" popover="manual"></div></div>`;
     this._snowRunning = false;
     const root = this.shadowRoot, input = root.querySelector(".entry");
@@ -792,9 +801,25 @@ export class BasketView extends HTMLElement {
       const n = this._suggestions().length;
       if (e.key === "ArrowDown" && n) { this._hi = (this._hi + 1) % n; this._renderSuggestions(); e.preventDefault(); }
       else if (e.key === "ArrowUp" && n) { this._hi = (this._hi - 1 + n) % n; this._renderSuggestions(); e.preventDefault(); }
-      else if (e.key === "Escape") { input.value = ""; this._draft = null; this._renderSuggestions(); }
+      else if (e.key === "Escape") { input.value = ""; this._draft = null; this._dropDraftPic(); this._renderSuggestions(); }
     });
     root.querySelector(".wrap").addEventListener("click", (e) => this._click(e));
+    // A picture for the item being typed: kept until it is added. The file field stays outside the composer, so
+    // no redraw removes it while the camera or the gallery is open.
+    const draftFile = root.querySelector(".draftfile");
+    draftFile.addEventListener("change", async () => {
+      const file = draftFile.files && draftFile.files[0];
+      draftFile.value = "";
+      if (!file) return;
+      try {
+        const blob = await this.shrinkImage(file);
+        this._dropDraftPic();
+        this._draftPic = { blob, url: URL.createObjectURL(blob) };
+      } catch (e) {
+        this._toast(this.t("picture_bad"));
+      }
+      this._renderSuggestions();
+    });
     const dialog = root.querySelector("dialog.sheet");
     // Escape closes the dialog. The event comes late: if a new sheet is open by then, keep it.
     dialog.addEventListener("close", () => { if (this._sheet && !dialog.open) { this._sheet = null; this._render(); } });
@@ -858,7 +883,7 @@ export class BasketView extends HTMLElement {
   _renderComposer(state) {
     const box = this.shadowRoot.querySelector(".composer");
     // Shown while the field has the focus or text: the new item being made.
-    const typing = !!(state && this._input && (this._input.value.trim() || this._focused) && this._currentList(state));
+    const typing = !!(state && this._input && (this._input.value.trim() || this._focused || this._draftPic) && this._currentList(state));
     box.hidden = !typing;
     if (!typing) { setHtml(box, ""); return; }
     const d = this._syncDraft();
@@ -866,7 +891,10 @@ export class BasketView extends HTMLElement {
     const left = box.querySelector(".catrow") ? box.querySelector(".catrow").scrollLeft : 0;
     // "Other" first: it is what a new item gets unless a section is picked.
     const changed = setHtml(box, `<div class="catrow">${chip("", this.t("other"), -1)}${state.categories.map((c, n) => chip(c.id, this._catName(c), n)).join("")}</div>`
-      + this._qtyRow("add", d.num, d.unit, d.text));
+      + this._qtyRow("add", d.num, d.unit, d.text)
+      + `<div class="dpic">${this._draftPic
+        ? `<span class="pic"><img src="${esc(this._draftPic.url)}" alt=""></span><button type="button" class="chip" data-act="draftpicdel">${icon("x")}${esc(this.t("picture_remove"))}</button>`
+        : `<button type="button" class="chip" data-act="draftpic">${icon("camera")}${esc(this.t("picture_add"))}</button>`}</div>`);
     if (!changed) return;
     const row = box.querySelector(".catrow"), on = row.querySelector(".chip.on");
     // Keep the row where the user left it; bring a section from the memory into view.
@@ -1126,20 +1154,32 @@ export class BasketView extends HTMLElement {
     const sh = this._sheet;
     if (sh) sh.uploading = true;
     this._render();
+    let blob = null;
+    try { blob = await this.shrinkImage(file); } catch (e) { this._toast(this.t("picture_bad")); }
+    if (blob) await this._sendPicture(blob, name);
+    if (sh) sh.uploading = false;
+    this._render();
+  }
+
+  /** Send a (small) picture for an item name. */
+  async _sendPicture(blob, name) {
+    if (this._offline) { this._toast(this.t("picture_offline")); return; }
     try {
-      let blob;
-      try { blob = await this.shrinkImage(file); } catch (e) { throw new Error(this.t("picture_bad")); }
       const res = await this._backend.fetch(`/api/basket/image?name=${encodeURIComponent(name)}`,
         { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { image } = await res.json();
       // Shown at once; the server's memory event brings the id to everyone.
       (this._images || (this._images = new Map())).set(image, URL.createObjectURL(blob));
+      this._render();
     } catch (err) {
       this._toast(this.t("not_saved", { msg: (err && err.message) || err }));
     }
-    if (sh) sh.uploading = false;
-    this._render();
+  }
+
+  _dropDraftPic() {
+    if (this._draftPic) URL.revokeObjectURL(this._draftPic.url);
+    this._draftPic = null;
   }
 
   _renderList(state, list) {
@@ -1270,7 +1310,7 @@ export class BasketView extends HTMLElement {
     if (!el) return;
     const state = this._state(), list = state && this._currentList(state);
     const d = el.dataset;
-    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._render(); return; }
+    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._dropDraftPic(); this._render(); return; }
     if (d.sugg !== undefined) { const s = this._suggestions()[+d.sugg]; if (s) this._pickSuggestion(s); this._input.focus(); this._render(); return; }
     if (d.quick) { const m = state.memory[d.quick]; if (m) this._addRemembered(m); this._render(); return; }
     if (d.dcat !== undefined) { Object.assign(this._syncDraft(), { cat: d.dcat || null, catSet: true }); this._renderSuggestions(); return; }
@@ -1307,6 +1347,8 @@ export class BasketView extends HTMLElement {
         return;
       }
       case "sortaz": if (list) this._send({ type: "basket/list/update", list_id: list.id, sort: list.sort === "name" ? "added" : "name" }); return;
+      case "draftpic": this.shadowRoot.querySelector(".draftfile").click(); return;
+      case "draftpicdel": this._dropDraftPic(); this._renderSuggestions(); this._input.focus(); return;
       case "picdel": {
         const item = list && (state.items[list.id] || []).find((i) => i.id === this._sheet.id);
         if (item) this._send({ type: "basket/image/delete", name: item.name });

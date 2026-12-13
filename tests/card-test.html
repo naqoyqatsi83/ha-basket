@@ -367,6 +367,25 @@ async function run() {
     ok(!hass.data.memory.cucumber.image && hass.images.size === 1, "and on the server");
     sheet.querySelector('[data-act="close"]').click();
     await wait(30);
+    // a picture for a new item, while typing it: sent when the item is added
+    const entry = root.querySelector(".entry"), comp = root.querySelector(".composer");
+    entry.focus();
+    entry.value = "Wood screws";
+    entry.dispatchEvent(new Event("input"));
+    ok(comp.querySelector('[data-act="draftpic"]'), "composer: add a picture");
+    const df = root.querySelector(".draftfile"), dt2 = new DataTransfer();
+    dt2.items.add(file);
+    df.files = dt2.files;
+    df.dispatchEvent(new Event("change"));
+    for (let k = 0; k < 40 && !comp.querySelector(".dpic img"); k++) await wait(50);
+    ok(comp.querySelector(".dpic img") && comp.querySelector('[data-act="draftpicdel"]') && !hass.data.memory["wood screws"], "picture shown in the composer, nothing sent yet");
+    root.querySelector(".add").requestSubmit();
+    for (let k = 0; k < 40 && !(hass.data.memory["wood screws"] || {}).image; k++) await wait(50);
+    await wait(100);
+    ok(hass.data.items.groceries.some((i) => i.name === "Wood screws") && hass.data.memory["wood screws"].image && rowOf("Wood screws").querySelector(".thumb img"), "added with its picture");
+    ok(!comp.querySelector(".dpic img"), "composer empty again");
+    entry.blur();
+    await wait(250);
 
     // snow: off by default, switched in the list menu
     const canvas = root.querySelector("canvas.snow");
