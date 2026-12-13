@@ -52,7 +52,9 @@ or design.
 - **UI language (changed 2026-12-13, the owner's wish):** one UTF-8 JSON file per language in
   `frontend/translations/` (en, cs, de, es, fr, it, nl, pl, pt, sk, uk, zh-Hans; the owner does not want Russian),
   loaded by `basket-i18n.js` (`pickLanguage`: "de-AT" -> de, "zh-*" -> zh-Hans, else English), cached by the
-  app's service worker. Plural forms via `Intl.PluralRules` (`{"one": ..., "few": ..., "other": ...}`). Dates,
+  app's service worker. The shop app follows the HA profile language too: `frontend/subscribe_user_data` key
+  `language` (`{value: {language}}`, sent at once and on changes), kept in localStorage for the next start;
+  the phone's language before login or when the profile has none. Plural forms via `Intl.PluralRules` (`{"one": ..., "few": ..., "other": ...}`). Dates,
   decimal marks and A to Z follow the language (`_locale`, `_num`). Typed piece words of all languages are read
   as `pcs` (`PIECE_WORDS`). HA's own `translations/` (setup dialog) has the same languages.
   `tests/test_frontend.py` checks keys, placeholders and the language lists. The sidebar title is one for all

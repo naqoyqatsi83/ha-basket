@@ -46,7 +46,7 @@ Home Assistant.
   ("add bread to groceries") and automations keep working, and their changes show up in Basket.
 - **Its own page in the sidebar**, like Home Assistant's to-do lists, and a **card** for your dashboards. On a
   wide screen the lists are a column on the left; on a phone they are tabs.
-- **In your language**, chosen from your Home Assistant language (the shop app: the phone's): English, Czech,
+- **In your language**, the one of your Home Assistant profile (also in the shop app): English, Czech,
   Chinese (simplified), Dutch, French, German, Italian, Polish, Portuguese, Slovak, Spanish and Ukrainian.
   Light and dark themes.
 

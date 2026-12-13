@@ -156,6 +156,16 @@ async function run() {
     ok(wanted.join() === "y.jpg" && store.size === 0, "pictures of open items fetched ahead, unused ones dropped");
   }
 
+  // --- the language of the Home Assistant profile, kept for the next start ---
+  {
+    const proto = customElements.get("basket-app").prototype;
+    const me = {};
+    proto._profileLanguage.call(me, { value: { language: "de", number_format: "language" } });
+    ok(me.lang === "de" && localStorage.getItem("basket-app:language") === "de", "profile language used and kept");
+    proto._profileLanguage.call(me, { value: null });
+    ok(me.lang === (navigator.language || "en") && localStorage.getItem("basket-app:language") === null, "none in the profile: the phone's");
+  }
+
   // --- the websocket client ---
   const hass2 = new FakeHass({ latency: 1 });
   const auth = { tokens: { access_token: "A1" }, accessToken: async () => auth.tokens.access_token, logout() { auth.out = true; } };
