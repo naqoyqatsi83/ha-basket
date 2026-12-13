@@ -32,7 +32,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tab .lbl, .ltitle { display: none; }
 /* Wide (a panel, or a big card): the lists in a column on the left, like the to-do page. */
 :host(.wide) .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-content: start; }
-:host(.wide) .bar { grid-column: 1; grid-row: 1 / span 5; flex-direction: column; align-items: stretch; padding: 12px 8px;
+:host(.wide) .bar { grid-column: 1; grid-row: 1 / span 8; flex-direction: column; align-items: stretch; padding: 12px 8px;
   border-right: 1px solid var(--divider-color, #e3e3e8); }
 :host(.wide) .bar > .menu { display: none; }
 :host(.wide) .tabs { flex-direction: column; overflow: visible; gap: 2px; flex: none; }
@@ -44,9 +44,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 :host(.wide) .ltitle { display: flex; align-items: center; gap: 8px; padding: 14px 8px 0 18px; font-size: 22px; font-weight: 600; min-width: 0; }
 :host(.wide) .ltitle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :host(.wide) .ltitle .menu { margin-left: auto; }
-:host(.wide) .add, :host(.wide) .quick, :host(.wide) .body, :host(.wide) .ltitle { grid-column: 2; }
+:host(.wide) .add, :host(.wide) .sugg, :host(.wide) .composer, :host(.wide) .quick, :host(.wide) .body, :host(.wide) .ltitle { grid-column: 2; }
+:host(.wide) .composer { padding: 0 16px 12px; }
+:host(.wide) .sugg { margin: 0 16px 8px; }
 :host(.wide) .add { padding: 12px 16px; }
-:host(.wide) .sugg { left: 16px; right: 68px; }
 .icon { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; color: var(--secondary-text-color, #6b6c75); }
 .icon:hover { background: var(--b-soft); }
 .add { display: flex; gap: 8px; padding: 10px; position: relative; }
@@ -54,12 +55,27 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   padding: 0 16px; outline: none; font-size: 16px; }
 .add input:focus { border-color: var(--b-accent); }
 .add .go { width: 44px; height: 44px; border-radius: 22px; background: var(--b-accent); color: var(--b-on-accent); display: grid; place-items: center; }
-.sugg { position: absolute; left: 10px; right: 62px; top: 56px; z-index: 3; background: var(--b-pop); border-radius: 14px;
-  box-shadow: 0 6px 24px rgba(0,0,0,.18); overflow: hidden; }
+.sugg { margin: 0 10px 8px; border-radius: 14px; background: var(--b-field); border: 1px solid var(--divider-color, #e3e3e8); overflow: hidden; }
 .sugg button { display: flex; width: 100%; padding: 11px 16px; gap: 10px; align-items: baseline; text-align: left; }
 .sugg button.hi, .sugg button:hover { background: var(--b-soft); }
 .sugg .q, .sugg .c { color: var(--secondary-text-color, #6b6c75); font-size: 13px; }
 .sugg .c { margin-left: auto; }
+.composer { padding: 0 10px 10px; display: grid; gap: 8px; }
+.catrow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.catrow::-webkit-scrollbar { display: none; }
+.catrow .chip { white-space: nowrap; flex: none; }
+.qrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color, #d6d6dd); display: grid; place-items: center; flex: none; }
+.step svg { width: 18px; height: 18px; }
+.qn { min-width: 52px; text-align: center; font-weight: 600; font-size: 16px; }
+.qn.none { color: var(--secondary-text-color, #6b6c75); font-weight: 400; }
+input.qn { width: 76px; height: 38px; border-radius: 10px; border: 1px solid var(--divider-color, #d6d6dd); background: var(--b-field); outline: none; }
+input.qn:focus { border-color: var(--b-accent); }
+.units { display: flex; margin-left: auto; border: 1px solid var(--divider-color, #d6d6dd); border-radius: 18px; overflow: hidden; }
+.unit { padding: 7px 13px; font-size: 14px; }
+.unit + .unit { border-left: 1px solid var(--divider-color, #d6d6dd); }
+.unit.on { background: var(--b-accent); color: var(--b-on-accent); }
+.sheet .qrow { margin-bottom: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; align-items: center; }
 .chips .lbl { font-size: 13px; color: var(--secondary-text-color, #6b6c75); margin-right: 2px; }
 .chip { padding: 6px 12px; border-radius: 16px; border: 1px solid var(--divider-color, #d6d6dd); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
@@ -119,6 +135,7 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.4); }
 const ICON = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   dots: '<circle cx="12" cy="5.5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18.5" r="1.2"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
@@ -148,6 +165,45 @@ export function parseEntry(text) {
     || t.match(/^((?:\d+(?:[.,]\d+)?)\s*(?:x|pcs|ks|g|dkg|kg|ml|dl|l)\.?)\s+(\D.*)$/i);
   if (!m) return { name: t, quantity: "" };
   return /^\d/.test(m[1]) && m[2] && !/^\d/.test(m[2]) ? { name: m[2], quantity: m[1] } : { name: m[1], quantity: m[2] };
+}
+
+/** Units of the quantity buttons, and how much - and + change them. */
+export const UNITS = ["pcs", "kg", "g", "l"];
+const STEP = { pcs: 1, kg: 0.5, g: 100, l: 0.5 };
+const round = (n) => Math.round(n * 1000) / 1000;
+
+/** Read a quantity text: {num, unit}, or null if it is not a plain amount ("6x 1.5 l"). "" is {num: 0, unit: "pcs"}. */
+export function parseQty(text) {
+  const t = String(text ?? "").trim().toLowerCase().replace(",", ".");
+  if (!t) return { num: 0, unit: "pcs" };
+  const m = t.match(/^(\d+(?:\.\d+)?)\s*(x|pcs|pc|ks|kg|g|dkg|l|ml|dl)?\.?$/);
+  if (!m) return null;
+  let num = +m[1], unit = m[2] || "pcs";
+  if (unit === "x" || unit === "pc" || unit === "ks") unit = "pcs";
+  if (unit === "dkg") { num *= 10; unit = "g"; }
+  if (unit === "ml") { num /= 1000; unit = "l"; }
+  if (unit === "dl") { num /= 10; unit = "l"; }
+  return { num: round(num), unit };
+}
+
+/** The stored text of a quantity: "2 pcs", "0.5 kg"; "" for none. */
+export function formatQty(num, unit) {
+  return num > 0 ? `${round(num)} ${unit}` : "";
+}
+
+/** One step up (dir 1) or down (-1); up from nothing gives one step. */
+export function stepQty(num, unit, dir) {
+  return Math.max(0, round((num || 0) + dir * STEP[unit]));
+}
+
+/** A sensible amount after switching the unit: 0.5 kg -> 500 g, 2 pcs -> 100 g, 300 g -> 1 pcs. */
+export function convertQty(num, from, to) {
+  if (!num || from === to) return num || 0;
+  if (from === "kg" && to === "g") return round(num * 1000);
+  if (from === "g" && to === "kg") return round(num / 1000);
+  if (to === "g" && num < 50) return 100;
+  if (from === "g") return 1;
+  return num;
 }
 
 /** Suggestions for typed text: known names, best match and most bought first. */
@@ -219,7 +275,7 @@ export class BasketView extends HTMLElement {
     this._fixedList = null;
     this._sheet = null; // {kind: "item"|"cats"|"list"|"new", ...}
     this._basketOpen = false;
-    this._askCat = null; // item id whose section to ask after adding
+    this._draft = null; // section and quantity of the item being typed
     this._hi = -1; // highlighted suggestion
     this._error = null;
   }
@@ -362,31 +418,83 @@ export class BasketView extends HTMLElement {
 
   // --- actions ---
 
-  _addText(text, extra = {}) {
+/** A new draft for the add field: section and quantity, filled from the memory until the user picks them. */
+  _newDraft() { return { cat: null, catSet: false, num: 0, unit: "pcs", text: "", qtySet: false }; }
+
+  /** Follow the typed text: a quantity in it, or the item's memory. */
+  _syncDraft() {
+    const state = this._state();
+    const d = this._draft || (this._draft = this._newDraft());
+    if (!state || !this._input) return d;
+    const { name, quantity } = parseEntry(this._input.value);
+    const mem = name ? state.memory[memoryKey(name)] : null;
+    if (!d.catSet) d.cat = (mem && mem.category) || null;
+    if (quantity) {
+      const q = parseQty(quantity);
+      Object.assign(d, q ? { num: q.num, unit: q.unit, text: "" } : { text: quantity });
+    } else if (!d.qtySet) {
+      const q = mem && mem.quantity ? parseQty(mem.quantity) : null;
+      Object.assign(d, q ? { num: q.num, unit: q.unit, text: "" } : { num: 0, unit: "pcs", text: (mem && mem.quantity) || "" });
+    }
+    return d;
+  }
+
+  /** Add the typed item with the section and quantity of the composer. */
+  _addFromComposer() {
     const state = this._state(), list = state && this._currentList(state);
     if (!list) return;
-    const { name, quantity } = parseEntry(text);
+    const d = this._syncDraft();
+    const { name } = parseEntry(this._input.value);
     if (!name) return;
+    const quantity = d.text || formatQty(d.num, d.unit);
+    this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet });
+    this._input.value = "";
+    this._draft = null;
+  }
+
+  /** Add an item; one already on the list or in the basket is updated instead. */
+  _addItem(list, state, name, quantity, category, chosen = { quantity: true, cat: true }) {
     const items = state.items[list.id] || [];
-    const open = items.find((i) => !i.done && memoryKey(i.name) === memoryKey(name));
-    if (open) {
-      // Already on the list: update the quantity instead of a second line.
-      if (quantity) this._send({ type: "basket/item/update", list_id: list.id, item_id: open.id, quantity });
-      this._toast(this.t("already", { name: open.name }));
+    const same = (i) => memoryKey(i.name) === memoryKey(name);
+    const found = items.find((i) => !i.done && same(i)) || items.find((i) => i.done && same(i));
+    if (found) {
+      const op = { type: "basket/item/update", list_id: list.id, item_id: found.id };
+      if (chosen.quantity && quantity !== (found.quantity || "")) op.quantity = quantity;
+      if (chosen.cat && category !== found.category) op.category = category;
+      if (found.done) op.done = false;
+      else this._toast(this.t("already", { name: found.name }));
+      if (Object.keys(op).length > 3) this._send(op);
       return;
     }
-    const done = items.find((i) => i.done && memoryKey(i.name) === memoryKey(name));
-    if (done) {
-      const op = { type: "basket/item/tick", list_id: list.id, item_id: done.id, done: false };
-      this._send(op);
-      if (quantity) this._send({ type: "basket/item/update", list_id: list.id, item_id: done.id, quantity });
-      return;
-    }
-    const op = { type: "basket/item/add", list_id: list.id, item_id: newId(), name, ...extra };
+    const op = { type: "basket/item/add", list_id: list.id, item_id: newId(), name, category };
     if (quantity) op.quantity = quantity;
-    const mem = state.memory[memoryKey(name)];
-    this._askCat = mem && mem.category ? null : op.item_id;
     this._send(op);
+  }
+
+  /** Add an often bought item with its remembered section and quantity. */
+  _addRemembered(entry) {
+    const state = this._state(), list = state && this._currentList(state);
+    if (list) this._addItem(list, state, entry.name, entry.quantity || "", entry.category || null, { quantity: false, cat: false });
+  }
+
+  /** The label of a stored quantity: "2 pcs" becomes "2 ks" in Slovak; other text stays. */
+  _qtyLabel(text) {
+    const q = parseQty(text);
+    if (!q || !q.num) return text || "";
+    const n = this._lang === "en" ? String(q.num) : String(q.num).replace(".", ",");
+    return `${n} ${this.t("unit." + q.unit)}`;
+  }
+
+  /** The - amount + and unit buttons (scope "add": the composer, "sheet": the item editor). */
+  _qtyRow(scope, num, unit, text) {
+    const shown = text || (num ? this._qtyLabel(formatQty(num, unit)).split(" ")[0] : "");
+    const amount = scope === "sheet"
+      ? `<input class="qn" name="qnum" inputmode="decimal" maxlength="50" value="${esc(shown)}" placeholder="-">`
+      : `<span class="qn ${shown ? "" : "none"}">${esc(shown || "-")}</span>`;
+    return `<div class="qrow" data-scope="${scope}">
+      <button type="button" class="step" data-qstep="-1" title="${esc(this.t("less"))}">${icon("minus")}</button>${amount}
+      <button type="button" class="step" data-qstep="1" title="${esc(this.t("more"))}">${icon("plus")}</button>
+      <div class="units">${UNITS.map((u) => `<button type="button" class="unit ${!text && u === unit ? "on" : ""}" data-unit="${u}">${esc(this.t("unit." + u))}</button>`).join("")}</div></div>`;
   }
 
   _tick(item, list) {
@@ -401,7 +509,8 @@ export class BasketView extends HTMLElement {
         <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button></div>
       <div class="ltitle"></div>
       <form class="add"><input class="entry" autocomplete="off" enterkeyhint="done" placeholder="${esc(this.t("add_placeholder"))}">
-        <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button><div class="sugg" hidden></div></form>
+        <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button></form>
+      <div class="sugg" hidden></div><div class="composer" hidden></div>
       <div class="chips quick" hidden></div><div class="body"></div>
       <dialog class="sheet" tabindex="-1"></dialog><div class="toast" popover="manual"></div></div>`;
     const root = this.shadowRoot, input = root.querySelector(".entry");
@@ -410,18 +519,27 @@ export class BasketView extends HTMLElement {
       e.preventDefault();
       const s = this._suggestions();
       if (this._hi >= 0 && s[this._hi]) this._pickSuggestion(s[this._hi]);
-      else if (input.value.trim()) { this._addText(input.value); input.value = ""; }
+      else if (input.value.trim()) this._addFromComposer();
       this._hi = -1;
       this._render();
     });
-    input.addEventListener("input", () => { this._hi = -1; this._renderSuggestions(); });
+    input.addEventListener("input", () => {
+      this._hi = -1;
+      if (!input.value.trim()) this._draft = null;
+      this._syncDraft();
+      this._renderSuggestions();
+    });
+    // Buttons under the field keep the focus in it, so the phone's keyboard stays open.
+    for (const sel of [".sugg", ".composer"]) {
+      root.querySelector(sel).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+    }
     input.addEventListener("focus", () => { this._focused = true; this._renderSuggestions(); });
     input.addEventListener("blur", () => setTimeout(() => { this._focused = false; this._renderSuggestions(); }, 200));
     input.addEventListener("keydown", (e) => {
       const n = this._suggestions().length;
       if (e.key === "ArrowDown" && n) { this._hi = (this._hi + 1) % n; this._renderSuggestions(); e.preventDefault(); }
       else if (e.key === "ArrowUp" && n) { this._hi = (this._hi - 1 + n) % n; this._renderSuggestions(); e.preventDefault(); }
-      else if (e.key === "Escape") { input.value = ""; this._renderSuggestions(); }
+      else if (e.key === "Escape") { input.value = ""; this._draft = null; this._renderSuggestions(); }
     });
     root.querySelector(".wrap").addEventListener("click", (e) => this._click(e));
     const dialog = root.querySelector("dialog.sheet");
@@ -447,14 +565,18 @@ export class BasketView extends HTMLElement {
   _suggestions() {
     const state = this._state(), list = state && this._currentList(state);
     if (!list || !this._input || !this._input.value.trim()) return [];
+    const typed = parseEntry(this._input.value).name;
     const open = new Set((state.items[list.id] || []).filter((i) => !i.done).map((i) => memoryKey(i.name)));
-    return suggest(state.memory, parseEntry(this._input.value).name, open);
+    open.add(memoryKey(typed)); // the typed name itself is not a suggestion
+    return suggest(state.memory, typed, open, 4);
   }
 
+  /** A picked suggestion fills the field and the composer; + adds it. */
   _pickSuggestion(entry) {
     const typed = parseEntry(this._input.value);
-    this._addText(entry.name + (typed.quantity ? " " + typed.quantity : ""));
-    this._input.value = "";
+    this._input.value = entry.name + (typed.quantity ? " " + typed.quantity : "");
+    this._draft = null;
+    this._syncDraft();
     this._hi = -1;
   }
 
@@ -463,28 +585,45 @@ export class BasketView extends HTMLElement {
     if (!box) return;
     const state = this._state();
     const s = this._suggestions();
-    box.hidden = !s.length || !this._focused;
+    box.hidden = !s.length;
     box.innerHTML = s.map((e, n) => {
       const cat = state.categories.find((c) => c.id === e.category);
       return `<button type="button" data-sugg="${n}" class="${n === this._hi ? "hi" : ""}"><span>${esc(e.name)}</span>
-        <span class="q">${esc(e.quantity || "")}</span><span class="c">${cat ? esc(this._catName(cat)) : ""}</span></button>`;
+        <span class="q">${esc(this._qtyLabel(e.quantity))}</span><span class="c">${cat ? esc(this._catName(cat)) : ""}</span></button>`;
     }).join("");
+    this._renderComposer(state);
     this._renderQuick(state);
   }
 
-  /** The chip row under the input: the section of a new item, or frequent items. */
+  /** Under the field while typing: the section (one scrollable row) and the quantity. */
+  _renderComposer(state) {
+    const box = this.shadowRoot.querySelector(".composer");
+    const typing = !!(state && this._input && this._input.value.trim() && this._currentList(state));
+    box.hidden = !typing;
+    if (!typing) { box.innerHTML = ""; return; }
+    const d = this._syncDraft();
+    const chip = (id, label, n) => `<button type="button" class="chip ${(id || null) === d.cat ? "on" : ""}" data-dcat="${esc(id)}">${n >= 0 ? `<i style="background:${hue(n)}"></i>` : ""}${esc(label)}</button>`;
+    const left = box.querySelector(".catrow") ? box.querySelector(".catrow").scrollLeft : 0;
+    // "Other" first: it is what a new item gets unless a section is picked.
+    box.innerHTML = `<div class="catrow">${chip("", this.t("other"), -1)}${state.categories.map((c, n) => chip(c.id, this._catName(c), n)).join("")}</div>`
+      + this._qtyRow("add", d.num, d.unit, d.text);
+    const row = box.querySelector(".catrow"), on = row.querySelector(".chip.on");
+    // Keep the row where the user left it; bring a section from the memory into view.
+    row.scrollLeft = left;
+    if (on && !d.catSet) {
+      const r = row.getBoundingClientRect(), c = on.getBoundingClientRect();
+      if (c.left < r.left || c.right > r.right) on.scrollIntoView({ block: "nearest", inline: "center" });
+    }
+  }
+
+  /** The chip row under the empty field: often bought items, added with one tap. */
   _renderQuick(state) {
     const box = this.shadowRoot.querySelector(".quick");
     const list = state && this._currentList(state);
     if (!list) { box.hidden = true; return; }
     const items = state.items[list.id] || [];
-    const ask = this._askCat && items.find((i) => i.id === this._askCat && !i.category && !i.done);
     let html = "";
-    if (ask) {
-      html = `<span class="lbl">${esc(this.t("section_for", { name: ask.name }))}</span>`
-        + state.categories.map((c, n) => `<button class="chip" data-setcat="${esc(c.id)}" data-item="${esc(ask.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
-        + `<button class="icon" data-act="noask" title="${esc(this.t("close"))}">${icon("x")}</button>`;
-    } else if (this._focused && !this._input.value.trim()) {
+    if (this._focused && !this._input.value.trim()) {
       const open = new Set(items.filter((i) => !i.done).map((i) => memoryKey(i.name)));
       const top = Object.entries(state.memory).filter(([k, e]) => e && e.count > 0 && !open.has(k))
         .sort((a, b) => b[1].count - a[1].count || (b[1].last_bought || 0) - (a[1].last_bought || 0)).slice(0, 10);
@@ -506,6 +645,7 @@ export class BasketView extends HTMLElement {
       tabs.innerHTML = "";
       body.innerHTML = `<div class="state">${esc(this._error ? this.t("error", { msg: this._error }) : this.t("loading"))}</div>`;
       root.querySelector(".quick").hidden = true;
+      root.querySelector(".composer").hidden = true;
       return;
     }
     const list = this._currentList(state);
@@ -554,7 +694,7 @@ export class BasketView extends HTMLElement {
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
     const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""}">
       <button class="tick" data-tick="${esc(i.id)}" aria-label="${esc(this.t(i.done ? "untick" : "tick"))}">${icon("check")}</button>
-      <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(i.quantity || "")}</span></button>
+      <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span></button>
       <button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
@@ -586,7 +726,7 @@ export class BasketView extends HTMLElement {
       const cat = sh.category !== undefined ? sh.category : item.category;
       inner = head(this.t("edit_item"))
         + `<label class="field"><span>${t("name")}</span><input name="name" value="${esc(sh.name ?? item.name)}" maxlength="200"></label>`
-        + `<label class="field"><span>${t("quantity")}</span><input name="quantity" value="${esc(sh.quantity ?? item.quantity ?? "")}" maxlength="50" placeholder="${t("quantity_hint")}"></label>`
+        + `<div class="field"><span>${t("quantity")}</span></div>` + this._sheetQty(sh, item)
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
         + state.categories.map((c, n) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
@@ -614,6 +754,25 @@ export class BasketView extends HTMLElement {
     return inner;
   }
 
+  /** The quantity buttons of the item editor; the amount is a field (any text, such as "6x 1.5 l"). */
+  _sheetQty(sh, item) {
+    if (sh.unit === undefined) {
+      const q = parseQty(item.quantity);
+      sh.unit = q ? q.unit : "pcs";
+      sh.qnum = q ? (q.num ? this._qtyLabel(formatQty(q.num, q.unit)).split(" ")[0] : "") : item.quantity;
+    }
+    const q = parseQty(sh.qnum);
+    return this._qtyRow("sheet", q ? q.num : 0, sh.unit, q ? "" : sh.qnum);
+  }
+
+  /** The quantity text from the editor's field and unit. */
+  _sheetQuantity() {
+    const raw = String(this._val("qnum") ?? "").trim();
+    if (!raw) return "";
+    const n = Number(raw.replace(",", "."));
+    return Number.isFinite(n) ? formatQty(n, this._sheet.unit) : raw;
+  }
+
   _val(name) {
     const el = this.shadowRoot.querySelector(`dialog.sheet [name="${name}"]`);
     return el ? (el.type === "checkbox" ? el.checked : el.value) : undefined;
@@ -624,17 +783,15 @@ export class BasketView extends HTMLElement {
     if (!el) return;
     const state = this._state(), list = state && this._currentList(state);
     const d = el.dataset;
-    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._askCat = null; this._render(); return; }
+    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._render(); return; }
     if (d.sugg !== undefined) { const s = this._suggestions()[+d.sugg]; if (s) this._pickSuggestion(s); this._input.focus(); this._render(); return; }
-    if (d.quick) { const m = state.memory[d.quick]; if (m) this._addText(m.name); this._render(); return; }
+    if (d.quick) { const m = state.memory[d.quick]; if (m) this._addRemembered(m); this._render(); return; }
+    if (d.dcat !== undefined) { Object.assign(this._syncDraft(), { cat: d.dcat || null, catSet: true }); this._renderSuggestions(); return; }
+    if (d.qstep || d.unit) { this._qtyClick(el, d); return; }
     if (d.tick && list) { const i = state.items[list.id].find((x) => x.id === d.tick); if (i) this._tick(i, list); return; }
     if (d.edit) { this._sheet = { kind: "item", id: d.edit }; this._render(); return; }
-    if (d.setcat !== undefined && list) {
-      this._send({ type: "basket/item/update", list_id: list.id, item_id: d.item, category: d.setcat });
-      this._askCat = null; return;
-    }
     if (d.pick !== undefined) {
-      Object.assign(this._sheet, { name: this._val("name"), quantity: this._val("quantity"), category: d.pick || null });
+      Object.assign(this._sheet, { name: this._val("name"), qnum: this._val("qnum"), category: d.pick || null });
       this._render(); return;
     }
     if (d.catmove) {
@@ -646,14 +803,13 @@ export class BasketView extends HTMLElement {
     if (d.catdel) { this._send({ type: "basket/category/delete", category_id: d.catdel }); return; }
     switch (d.act) {
       case "close": this._sheet = null; this._render(); return;
-      case "noask": this._askCat = null; this._render(); return;
       case "basket": this._basketOpen = !this._basketOpen; this._render(); return;
       case "clear": if (list) this._send({ type: "basket/item/delete", list_id: list.id, item_ids: state.items[list.id].filter((i) => i.done).map((i) => i.id) }); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
       case "saveitem": {
         const item = state.items[list.id].find((i) => i.id === this._sheet.id);
-        const name = String(this._val("name") || "").trim(), quantity = String(this._val("quantity") || "").trim();
+        const name = String(this._val("name") || "").trim(), quantity = this._sheetQuantity();
         const category = this._sheet.category !== undefined ? this._sheet.category : item.category;
         const op = { type: "basket/item/update", list_id: list.id, item_id: item.id };
         if (name && name !== item.name) op.name = name;
@@ -690,5 +846,36 @@ export class BasketView extends HTMLElement {
       }
     }
     if (el.classList.contains("menu") && list) { this._sheet = { kind: "list" }; this._render(); }
+  }
+
+  /** - / + and the unit buttons, in the composer or in the item editor. */
+  _qtyClick(el, d) {
+    const scope = el.closest(".qrow").dataset.scope;
+    if (scope === "add") {
+      const q = this._syncDraft();
+      if (q.text) Object.assign(q, { text: "", num: 0 });
+      if (d.unit) { q.num = convertQty(q.num, q.unit, d.unit); q.unit = d.unit; }
+      else q.num = stepQty(q.num, q.unit, +d.qstep);
+      q.qtySet = true;
+      // A quantity typed in the field would override the buttons: take it out of the text.
+      const typed = parseEntry(this._input.value);
+      if (typed.quantity) this._input.value = typed.name;
+      this._renderSuggestions();
+      return;
+    }
+    // In the editor the amount is a field: change it in place (a re-render would keep the old text).
+    const field = this.shadowRoot.querySelector('dialog.sheet [name="qnum"]');
+    const sh = this._sheet;
+    let num = Number(String(field.value).replace(",", "."));
+    if (!Number.isFinite(num)) num = 0;
+    if (d.unit) {
+      num = convertQty(num, sh.unit, d.unit);
+      sh.unit = d.unit;
+      el.parentNode.querySelectorAll(".unit").forEach((u) => u.classList.toggle("on", u === el));
+    } else {
+      num = stepQty(num, sh.unit, +d.qstep);
+    }
+    field.value = num ? (this._lang === "en" ? String(num) : String(num).replace(".", ",")) : "";
+    sh.qnum = field.value;
   }
 }

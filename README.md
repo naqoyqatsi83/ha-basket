@@ -24,11 +24,12 @@ Home Assistant.
   private to the person who made it.
 - **Sections in shop order:** items are grouped by section (fruit and vegetables, bakery, dairy, ...), in the order
   you walk through the shop. Change the order, rename sections or add your own.
-- **Basket remembers:** each item's section and usual quantity. Type `milk` next week and it lands in dairy with
-  `2 l` again. A new item asks once for its section.
-- **Suggestions from history:** typing `mi` offers *Mineral water* and *Milk chocolate*, most bought first. Items
-  you buy often are one tap away.
-- **Quantities in the text:** `milk 2 l`, `eggs 10` or `2 kg potatoes` give name and quantity in one go.
+- **Section and quantity while you type:** under the field, the sections in one row and the quantity with `-` /
+  `+` and a unit (pcs, kg, g, l). Basket remembers both: type `milk` next week and dairy and `2 l` are already
+  picked.
+- **Suggestions from history:** typing `mi` offers *Mineral water* and *Milk chocolate*, most bought first; a tap
+  fills in the name, section and quantity. Items you buy often are one tap away.
+- **Or type it all:** `milk 2 l`, `eggs 10` or `2 kg potatoes` give name and quantity in one go.
 - **Live for everyone:** an item ticked off in the shop leaves the list on the other phones at once.
 - **Ticked items stay in the basket** until you clear them, so a wrong tap is undone with one more tap. Adding an
   item that is in the basket puts it back on the list.
@@ -40,9 +41,9 @@ Home Assistant.
 
 ![The Basket page in the sidebar on a desktop screen: lists on the left, the list grouped by section](docs/panel.png)
 
-| edit an item | sections in shop order | a new item asks for its section |
+| adding: section and quantity | edit an item | sections in shop order |
 |---|---|---|
-| ![Editing an item: name, quantity, section](docs/edit.png) | ![Sections with up and down buttons](docs/sections.png) | ![Section chips for a new item](docs/ask.png) |
+| ![Adding an item: section chips and the quantity with - + and a unit](docs/add.png) | ![Editing an item: name, quantity, section](docs/edit.png) | ![Sections with up and down buttons](docs/sections.png) |
 
 ## install
 
@@ -81,7 +82,8 @@ type: custom:basket-card
 
 How to use it:
 
-- **Add:** type in the field and press Enter or `+`. Pick a suggestion with a tap or the arrow keys.
+- **Add:** type the name; pick the section and the quantity under the field if they are not right yet; Enter or
+  `+`. A suggestion (tap or arrow keys) fills in all three.
 - **Tick off:** tap the item. Ticked items go to *In the basket* at the bottom; *Clear* removes them.
 - **Edit:** the pencil opens name, quantity and section, and *Delete*.
 - **Lists and sections:** the three dots open the list (rename, private, delete) and its sections. `+` after the

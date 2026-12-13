@@ -5,7 +5,7 @@
 <script type="module">
 import "../custom_components/basket/frontend/basket-card.js";
 import "../custom_components/basket/frontend/basket-panel.js";
-import { parseEntry, suggest, memoryKey } from "../custom_components/basket/frontend/basket-ui.js";
+import { parseEntry, suggest, memoryKey, parseQty, formatQty, stepQty, convertQty } from "../custom_components/basket/frontend/basket-ui.js";
 import { FakeHass } from "../demo/fake-hass.js";
 
 const log = [];
@@ -27,6 +27,13 @@ async function run() {
   ok(names("choc") === "Milk chocolate", "suggest: start of a later word");
   ok(names("ami") === "Salami", "suggest: inside a word");
   ok(memoryKey("  Milk   Chocolate ") === "milk chocolate", "memory key like the integration");
+  const pq = (t) => JSON.stringify(parseQty(t));
+  ok(pq("2") === '{"num":2,"unit":"pcs"}' && pq("3 ks") === '{"num":3,"unit":"pcs"}' && pq("10x") === '{"num":10,"unit":"pcs"}', "quantity: pieces");
+  ok(pq("1,5 l") === '{"num":1.5,"unit":"l"}' && pq("25 dkg") === '{"num":250,"unit":"g"}' && pq("500 ml") === '{"num":0.5,"unit":"l"}', "quantity: units converted");
+  ok(parseQty("6x 1.5 l") === null && pq("") === '{"num":0,"unit":"pcs"}', "quantity: other text, nothing");
+  ok(formatQty(2, "pcs") === "2 pcs" && formatQty(0, "kg") === "" && formatQty(0.1 + 0.2, "l") === "0.3 l", "quantity text");
+  ok(stepQty(0, "pcs", 1) === 1 && stepQty(1, "kg", 1) === 1.5 && stepQty(100, "g", -1) === 0 && stepQty(0, "l", -1) === 0, "steps per unit");
+  ok(convertQty(0.5, "kg", "g") === 500 && convertQty(2, "pcs", "g") === 100 && convertQty(300, "g", "pcs") === 1 && convertQty(2, "pcs", "l") === 2, "unit switch");
 
   // the card
   const hass = new FakeHass({ latency: 30 });
@@ -45,40 +52,67 @@ async function run() {
 
   // add from the entry: section from the memory, shown before the server answers
   const input = root.querySelector(".entry");
-  input.value = "Mozzarella 3";
+  const type = (text) => { input.value = text; input.dispatchEvent(new Event("input")); };
+  const composer = root.querySelector(".composer");
+  ok(composer.hidden, "no composer while the field is empty");
+  type("Mozzarella 3");
+  ok(!composer.hidden && composer.querySelector(".chip.on").textContent === "Dairy and eggs", "composer: section from the memory");
+  ok(composer.querySelector(".qn").textContent === "3" && composer.querySelector(".unit.on").textContent === "pcs", "composer: quantity from the text");
   root.querySelector(".add").requestSubmit();
   ok(rows().indexOf("Mozzarella") === 6 && rows()[5] === "Yogurt" && root.querySelector(".item.pending"), "new item shown at once in its remembered section");
   await wait(120);
   const added = hass.data.items.groceries.find((i) => i.name === "Mozzarella");
-  ok(added && added.quantity === "3" && added.category === "dairy", "added on the server with quantity and section");
+  ok(added && added.quantity === "3 pcs" && added.category === "dairy", "added on the server with quantity and section");
+  ok(composer.hidden && input.value === "", "field and composer cleared");
   ok(/^[0-9a-f]{32}$/.test(added.id), "item id made by the card");
   const addMsg = hass.log.find((m) => m.type === "basket/item/add");
   ok(addMsg && addMsg.changed_at > 0, "change carries changed_at");
   ok(!root.querySelector(".item.pending"), "pending mark gone after the answer");
 
   // the same name again: no second line
-  input.value = "milk";
+  type("milk");
   root.querySelector(".add").requestSubmit();
   await wait(80);
   ok(hass.data.items.groceries.filter((i) => i.name === "Milk").length === 1, "an open item is not added twice");
   ok(root.querySelector(".toast").textContent === "Milk is already on the list.", "message for an item already there");
 
   // an item in the basket goes back on the list
-  input.value = "Bread";
+  type("Bread");
   root.querySelector(".add").requestSubmit();
   await wait(100);
   const bread = hass.data.items.groceries.filter((i) => i.name === "Bread");
   ok(bread.length === 1 && !bread[0].done, "a ticked item is put back instead of added again");
 
-  // an unknown item: the card asks for its section
-  input.value = "Lightbulbs";
+  // an unknown item: "Other" until a section is picked; quantity with the buttons
+  type("Lightbulbs");
+  ok(composer.querySelector(".chip.on").textContent === "Other" && composer.querySelector(".qn").textContent === "-", "new item: other, no quantity");
+  composer.querySelector('[data-dcat="household"]').click();
+  composer.querySelector('[data-qstep="1"]').click();
+  composer.querySelector('[data-qstep="1"]').click();
+  ok(composer.querySelector(".qn").textContent === "2" && composer.querySelector(".chip.on").textContent === "Household", "picked section, 2 pieces");
+  composer.querySelector('[data-unit="g"]').click();
+  ok(composer.querySelector(".qn").textContent === "100" && composer.querySelector(".unit.on").textContent === "g", "unit switch: 100 g");
   root.querySelector(".add").requestSubmit();
   await wait(100);
-  const ask = root.querySelector(".quick");
-  ok(!ask.hidden && ask.textContent.startsWith("Section for Lightbulbs:"), "asks for the section of a new item");
-  ask.querySelector('[data-setcat="household"]').click();
-  await wait(100);
-  ok(hass.data.items.groceries.find((i) => i.name === "Lightbulbs").category === "household" && ask.hidden, "section set, question gone");
+  const bulbs = hass.data.items.groceries.find((i) => i.name === "Lightbulbs");
+  ok(bulbs && bulbs.category === "household" && bulbs.quantity === "100 g", "added with picked section and quantity");
+
+  // a suggestion fills the composer instead of adding
+  type("mine");
+  const sg = root.querySelector('.sugg [data-sugg="0"]');
+  ok(sg && sg.textContent.includes("Mineral water"), "suggestion shown inline");
+  sg.click();
+  ok(input.value === "Mineral water" && composer.querySelector(".chip.on").textContent === "Drinks" && composer.querySelector(".qn").textContent === "6x 1.5 l", "suggestion fills field, section and quantity");
+  ok(!hass.data.items.groceries.some((i) => i.name === "Mineral water"), "not added before +");
+  ok(root.querySelector(".sugg").hidden, "picked name is no suggestion of itself");
+  type("");
+
+  // a remembered section far right is scrolled into view
+  type("Shampoo");
+  const crow = composer.querySelector(".catrow"), con = crow.querySelector(".chip.on");
+  const rr = crow.getBoundingClientRect(), cr = con.getBoundingClientRect();
+  ok(con.textContent === "Personal care" && cr.left >= rr.left - 1 && cr.right <= rr.right + 1, "remembered section visible in the row");
+  type("");
 
   // tick
   const tomato = [...root.querySelectorAll(".body > .item")].find((r) => r.textContent.includes("Tomatoes"));
@@ -104,6 +138,8 @@ async function run() {
   root.querySelector('[data-act="close"]').click();
   root.querySelector(".body > .item [data-edit]").click();
   const nameField = root.querySelector('dialog.sheet [name="name"]');
+  const qnum = root.querySelector('dialog.sheet [name="qnum"]');
+  ok(qnum.value === "6" && root.querySelector("dialog.sheet .unit.on").textContent === "pcs", "editor: quantity as amount and unit");
   ok(root.querySelector("dialog.sheet").open, "editor opens as a dialog");
   nameField.value = "Typed name";
   hass.handle({ type: "basket/item/add", list_id: "groceries", name: "Onions" });
@@ -111,6 +147,17 @@ async function run() {
   ok(root.querySelector('dialog.sheet [name="name"]').value === "Typed name", "typed text kept when a change arrives");
   root.querySelector('[data-act="close"]').click();
   ok(!root.querySelector("dialog.sheet").open, "editor closes");
+
+  // the editor's - + buttons and unit, saved as text
+  root.querySelector(".body > .item [data-edit]").click();
+  root.querySelector('dialog.sheet [data-qstep="1"]').click();
+  ok(root.querySelector('dialog.sheet [name="qnum"]').value === "7", "editor: + changes the amount");
+  root.querySelector('dialog.sheet [data-pick="pantry"]').click();
+  ok(root.querySelector('dialog.sheet [name="qnum"]').value === "7", "editor: amount kept when the section changes");
+  root.querySelector('[data-act="saveitem"]').click();
+  await wait(100);
+  const rolls = hass.data.items.groceries.find((i) => i.name === "Rolls");
+  ok(rolls.quantity === "7 pcs" && rolls.category === "pantry", "editor: saved as 7 pcs in the picked section");
 
   // an error: the change is undone and a message shown
   card._send({ type: "basket/item/tick", list_id: "groceries", item_id: "gone" });
