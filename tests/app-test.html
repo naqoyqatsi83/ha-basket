@@ -127,9 +127,11 @@ async function run() {
     const fetched = [];
     // Cache Storage does not answer under headless virtual time: a stand-in with the same methods (the real one is
     // checked in a real Home Assistant, dev/README.md)
+    // No blob is read here: reading one may also not finish under virtual time.
+    const PIC = new Blob(["pic"], { type: "image/jpeg" });
     const store = new Map();
     const cache = {
-      match: async (k) => store.get(String(k)),
+      match: async (k) => store.has(String(k)) ? { blob: async () => PIC } : undefined,
       put: async (k, r) => { store.set(String(k), r); },
       keys: async () => [...store.keys()].map((url) => ({ url })),
       delete: async (req) => store.delete(req.url),
@@ -137,13 +139,13 @@ async function run() {
     const fake = { _imageCache: async () => cache, _backend: { fetch: async (p) => {
       fetched.push(p);
       if (!net) throw new TypeError("Failed to fetch");
-      return new Response(new Blob(["pic"], { type: "image/jpeg" }));
+      return { ok: true, blob: async () => PIC };
     } } };
     const b1 = await proto.loadImage.call(fake, "x.jpg");
-    ok(await b1.text() === "pic" && fetched[0] === "/api/basket/image/x.jpg", "picture fetched from Home Assistant");
+    ok(b1 === PIC && fetched[0] === "/api/basket/image/x.jpg" && store.size === 1, "picture fetched from Home Assistant, kept");
     net = false;
     const b2 = await proto.loadImage.call(fake, "x.jpg");
-    ok(await b2.text() === "pic" && fetched.length === 1, "offline: the picture from the phone");
+    ok(b2 === PIC && fetched.length === 1, "offline: the picture from the phone");
     const wanted = [];
     await proto._keepImages.call({
       _server: { memory: { milk: { name: "Milk", image: "y.jpg" }, eggs: { name: "Eggs", image: "z.jpg" } },
