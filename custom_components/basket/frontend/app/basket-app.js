@@ -15,7 +15,7 @@
 
 const V = new URL(import.meta.url).search;
 const { BasketView, memoryKey } = await import(`../basket-ui.js${V}`);
-const { translate } = await import(`../basket-i18n.js${V}`);
+const { translate, loadLanguage } = await import(`../basket-i18n.js${V}`);
 
 const APP_URL = new URL("./", location.href); // .../basket-app/
 const HA_URL = new URL("../", APP_URL); // Home Assistant itself
@@ -270,7 +270,7 @@ const css = `
 class BasketApp extends BasketView {
   constructor() {
     super();
-    this.lang = (navigator.language || "en").slice(0, 2);
+    this.lang = navigator.language || "en";
     this.auth = new Auth();
   }
 
@@ -285,6 +285,7 @@ class BasketApp extends BasketView {
   async connectedCallback() {
     if (this._started) return super.connectedCallback();
     this._started = true;
+    await loadLanguage(this._langWanted); // the login screen in the phone's language
     try {
       await this.auth.handleCallback();
     } catch (err) {

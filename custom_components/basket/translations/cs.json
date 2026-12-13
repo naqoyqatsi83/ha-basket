@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket uchovává vaše nákupní seznamy. Pojmenujte první seznam; další můžete přidat později.",
+        "data": {
+          "list_name": "Název prvního seznamu"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Zadejte název."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket už je nastavený. Další seznamy přidejte přímo v Basketu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Basketu",
+        "data": {
+          "sidebar": "Zobrazit Basket v postranním panelu"
+        },
+        "data_description": {
+          "sidebar": "Stránka Basket pro každého uživatele, vedle dashboardů. Karta funguje tak jako tak."
+        }
+      }
+    }
+  }
+}

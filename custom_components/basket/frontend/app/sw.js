@@ -15,6 +15,9 @@ const FILES = [
   `../basket_files/basket-qr.js?v=${VERSION}`,
   `../basket_files/app/icon-192.png?v=${VERSION}`,
   `../basket_files/app/icon-512.png?v=${VERSION}`,
+  // the texts, as in basket-i18n.js
+  ...["en", "cs", "de", "es", "fr", "it", "nl", "pl", "pt", "sk", "uk", "zh-Hans"]
+    .map((lang) => `../basket_files/translations/${lang}.json?v=${VERSION}`),
 ];
 
 self.addEventListener("install", (event) => {

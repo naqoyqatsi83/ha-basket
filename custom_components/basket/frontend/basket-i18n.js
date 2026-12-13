@@ -1,202 +1,56 @@
-// Texts of the Basket UI. English is the fallback for missing keys.
-// Non-ASCII letters are written as \u escapes, so the file stays ASCII.
+// Texts of the Basket UI: one UTF-8 file per language in translations/ (<code>.json). English is loaded first
+// and is the fallback for anything missing. A text with a number can have plural forms, chosen with the
+// browser's Intl.PluralRules: {"one": "{n} change", "other": "{n} changes"} (Slovak also "few", Polish "many").
+// Adding a language: a new file with the keys of en.json, and its code in LANGUAGES.
 
-const TEXTS = {
-  en: {
-    add_placeholder: "Add an item, e.g. milk 2 l",
-    add: "Add",
-    menu: "List and sections",
-    loading: "Loading...",
-    error: "Basket is not available: {msg}",
-    no_list: "No list {name}.",
-    empty: "The list is empty. Add something above.",
-    all_done: "All done.",
-    in_basket: "In the basket ({n})",
-    clear: "Clear",
-    tick: "Tick off",
-    untick: "Put back on the list",
-    edit: "Edit",
-    edit_item: "Edit item",
-    name: "Name",
-    quantity: "Quantity",
-    quantity_hint: "e.g. 2, 500 g, 1 l",
-    section: "Section",
-    sections: "Sections",
-    sections_note: "In the order you walk through the shop. Tap a name to rename it.",
-    new_section: "New section",
-    up: "Move up",
-    down: "Move down",
-    other: "Other",
-    less: "Less",
-    more: "More",
-    "unit.pcs": "pcs",
-    "unit.kg": "kg",
-    "unit.g": "g",
-    "unit.l": "l",
-    frequent: "Often bought:",
-    already: "{name} is already on the list.",
-    save: "Save",
-    cancel: "Cancel",
-    close: "Close",
-    open: "Open",
-    snow: "Snow",
-    list_order: "Order of lists",
-    sort_az: "A to Z",
-    picture: "Picture",
-    picture_add: "Add picture",
-    picture_change: "Change",
-    picture_remove: "Remove",
-    picture_bad: "This picture cannot be read",
-    uploading: "Sending the picture...",
-    picture_offline: "The item is kept; the picture needs a connection",
-    age_d: "{n} d",
-    age_w: "{n} wk",
-    age_m: "{n} mo",
-    today_at: "today {time}",
-    yesterday_at: "yesterday {time}",
-    added: "Added {when}",
-    added_by: "Added {when} by {who}",
-    changed: "changed {when}",
-    created: "Created {when}",
-    list_changed: "last change {when}",
-    clear_title: "Empty the basket?",
-    clear_text: "{n} ticked items leave the list. Basket still remembers them for suggestions.",
-    clear_yes: "Empty ({n})",
-    shop_app: "Shop app (offline)",
-    shop_app_text: "Basket as an app of its own on the phone. It opens without signal in the shop with the last state, and sends your ticks when the connection is back.",
-    shop_app_install: "Open this address in Chrome on the phone (or scan the code), log in with Home Assistant, then Chrome's menu > Add to Home screen. It is installed as Basket, with the basket icon.",
-    app_away: "Home and away",
-    app_here: "This address",
-    app_this: "Address",
-    delete: "Delete",
-    create: "Create",
-    new_list: "New list",
-    list_name: "Name of the list",
-    delete_list: "Delete list",
-    delete_sure: "Really delete?",
-    private: "Private: only I see it",
-    private_note: "Hidden from others in Basket. Home Assistant administrators can still see it on the to-do page.",
-    not_saved: "Not saved: {msg}",
-    needs_connection: "This needs a connection to Home Assistant.",
-    login_text: "Your shopping lists from Home Assistant, also without signal in the shop.",
-    login: "Log in with Home Assistant",
-    login_offline: "No connection to Home Assistant. Try again when you are online.",
-    login_failed: "The login did not work. Try again.",
-    logout: "Log out",
-    logout_sure: "Log out of Basket on this device?",
-    logout_waiting: "{n} changes are not sent yet and will be lost. Log out anyway?",
-    offline: "Offline. Changes are kept and sent later.",
-    offline_waiting: "Offline. {n} changes waiting.",
-    syncing: "Sending {n} changes...",
-    "cat.produce": "Fruit and vegetables",
-    "cat.bakery": "Bakery",
-    "cat.dairy": "Dairy and eggs",
-    "cat.meat": "Meat and fish",
-    "cat.frozen": "Frozen",
-    "cat.pantry": "Pantry",
-    "cat.drinks": "Drinks",
-    "cat.household": "Household",
-    "cat.personal": "Personal care",
-  },
-  sk: {
-    add_placeholder: "Pridajte polo\u017eku, napr. mlieko 2 l",
-    add: "Prida\u0165",
-    menu: "Zoznam a sekcie",
-    loading: "Na\u010d\u00edtava sa...",
-    error: "Basket nie je dostupn\u00fd: {msg}",
-    no_list: "Zoznam {name} neexistuje.",
-    empty: "Zoznam je pr\u00e1zdny. Pridajte nie\u010do hore.",
-    all_done: "V\u0161etko k\u00fapen\u00e9.",
-    in_basket: "V ko\u0161\u00edku ({n})",
-    clear: "Vypr\u00e1zdni\u0165",
-    tick: "Od\u0161krtn\u00fa\u0165",
-    untick: "Vr\u00e1ti\u0165 do zoznamu",
-    edit: "Upravi\u0165",
-    edit_item: "Upravi\u0165 polo\u017eku",
-    name: "N\u00e1zov",
-    quantity: "Mno\u017estvo",
-    quantity_hint: "napr. 2, 500 g, 1 l",
-    section: "Sekcia",
-    sections: "Sekcie",
-    sections_note: "V porad\u00ed, v akom prech\u00e1dzate obchodom. \u0164uknut\u00edm na n\u00e1zov ho premenujete.",
-    new_section: "Nov\u00e1 sekcia",
-    up: "Posun\u00fa\u0165 vy\u0161\u0161ie",
-    down: "Posun\u00fa\u0165 ni\u017e\u0161ie",
-    other: "Ostatn\u00e9",
-    less: "Menej",
-    more: "Viac",
-    "unit.pcs": "ks",
-    frequent: "\u010casto kupovan\u00e9:",
-    already: "{name} u\u017e je v zozname.",
-    save: "Ulo\u017ei\u0165",
-    cancel: "Zru\u0161i\u0165",
-    close: "Zavrie\u0165",
-    open: "Otvori\u0165",
-    snow: "Sne\u017eenie",
-    list_order: "Poradie zoznamov",
-    sort_az: "A a\u017e Z",
-    picture: "Obr\u00e1zok",
-    picture_add: "Prida\u0165 obr\u00e1zok",
-    picture_change: "Zmeni\u0165",
-    picture_remove: "Odstr\u00e1ni\u0165",
-    picture_bad: "Tento obr\u00e1zok sa ned\u00e1 na\u010d\u00edta\u0165",
-    uploading: "Posielam obr\u00e1zok...",
-    picture_offline: "Polo\u017eka je ulo\u017een\u00e1; obr\u00e1zok potrebuje pripojenie",
-    age_d: "{n} d",
-    age_w: "{n} t\u00fd\u017e.",
-    age_m: "{n} mes.",
-    today_at: "dnes {time}",
-    yesterday_at: "v\u010dera {time}",
-    added: "Pridan\u00e9 {when}",
-    added_by: "Pridan\u00e9 {when} ({who})",
-    changed: "zmenen\u00e9 {when}",
-    created: "Vytvoren\u00fd {when}",
-    list_changed: "posledn\u00e1 zmena {when}",
-    clear_title: "Vypr\u00e1zdni\u0165 ko\u0161\u00edk?",
-    clear_text: "Od\u0161krtnut\u00e9 polo\u017eky ({n}) zmizn\u00fa zo zoznamu. Basket si ich pam\u00e4t\u00e1 pre n\u00e1vrhy.",
-    clear_yes: "Vypr\u00e1zdni\u0165 ({n})",
-    shop_app: "Aplik\u00e1cia do obchodu (offline)",
-    shop_app_text: "Basket ako samostatn\u00e1 aplik\u00e1cia v telef\u00f3ne. Otvor\u00ed sa aj bez sign\u00e1lu v obchode s posledn\u00fdm stavom a od\u0161krtnutia odo\u0161le, ke\u010f bude spojenie.",
-    shop_app_install: "Otvorte t\u00fato adresu v Chrome v telef\u00f3ne (alebo naskenujte k\u00f3d), prihl\u00e1ste sa cez Home Assistant, potom v ponuke Chrome Prida\u0165 na plochu. Nain\u0161taluje sa ako Basket, s ikonou ko\u0161\u00edka.",
-    app_away: "Doma aj mimo domu",
-    app_here: "T\u00e1to adresa",
-    app_this: "Adresa",
-    delete: "Zmaza\u0165",
-    create: "Vytvori\u0165",
-    new_list: "Nov\u00fd zoznam",
-    list_name: "N\u00e1zov zoznamu",
-    delete_list: "Zmaza\u0165 zoznam",
-    delete_sure: "Naozaj zmaza\u0165?",
-    private: "S\u00fakromn\u00fd: vid\u00edm ho len ja",
-    private_note: "V Baskete je skryt\u00fd pred ostatn\u00fdmi. Administr\u00e1tori Home Assistantu ho st\u00e1le vidia na str\u00e1nke \u00faloh.",
-    not_saved: "Neulo\u017een\u00e9: {msg}",
-    needs_connection: "Toto potrebuje spojenie s Home Assistantom.",
-    login_text: "Va\u0161e n\u00e1kupn\u00e9 zoznamy z Home Assistantu, aj bez sign\u00e1lu v obchode.",
-    login: "Prihl\u00e1si\u0165 sa cez Home Assistant",
-    login_offline: "Bez spojenia s Home Assistantom. Sk\u00faste to znova, ke\u010f budete online.",
-    login_failed: "Prihl\u00e1senie sa nepodarilo. Sk\u00faste to znova.",
-    logout: "Odhl\u00e1si\u0165 sa",
-    logout_sure: "Odhl\u00e1si\u0165 Basket na tomto zariaden\u00ed?",
-    logout_waiting: "{n} zmien e\u0161te nie je odoslan\u00fdch a strat\u00ed sa. Napriek tomu odhl\u00e1si\u0165?",
-    offline: "Offline. Zmeny sa uchovaj\u00fa a odo\u0161l\u00fa nesk\u00f4r.",
-    offline_waiting: "Offline. \u010cakaj\u00face zmeny: {n}.",
-    syncing: "Odosielam zmeny: {n}...",
-    "cat.produce": "Ovocie a zelenina",
-    "cat.bakery": "Pe\u010divo",
-    "cat.dairy": "Mlie\u010dne v\u00fdrobky a vajcia",
-    "cat.meat": "M\u00e4so a ryby",
-    "cat.frozen": "Mrazen\u00e9",
-    "cat.pantry": "Trvanliv\u00e9 potraviny",
-    "cat.drinks": "N\u00e1poje",
-    "cat.household": "Dom\u00e1cnos\u0165",
-    "cat.personal": "Drog\u00e9ria",
-  },
-};
+export const LANGUAGES = ["en", "cs", "de", "es", "fr", "it", "nl", "pl", "pt", "sk", "uk", "zh-Hans"];
 
-export const LANGUAGES = Object.keys(TEXTS);
+const V = new URL(import.meta.url).search; // the version, so caches cannot mix old and new texts
+const TEXTS = {};
+const loading = {};
 
-/** The text for key in lang (or English), with {var} filled in. */
+/** The language Basket uses for a Home Assistant or browser language: "de-AT" -> "de", "zh-CN" -> "zh-Hans",
+ * "pt-BR" -> "pt"; English when there is no file for it. */
+export function pickLanguage(code) {
+  const c = String(code || "en");
+  if (LANGUAGES.includes(c)) return c;
+  const base = c.split(/[-_]/)[0].toLowerCase();
+  if (base === "zh") return "zh-Hans";
+  return LANGUAGES.includes(base) ? base : "en";
+}
+
+/** Load a language's texts (once). Never fails: without the file, English is used. */
+export function loadLanguage(lang) {
+  if (TEXTS[lang]) return Promise.resolve();
+  if (!loading[lang]) {
+    loading[lang] = fetch(new URL(`translations/${lang}.json${V}`, import.meta.url))
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((texts) => { TEXTS[lang] = texts; })
+      .catch(() => { delete loading[lang]; }); // tried again next time
+  }
+  return loading[lang];
+}
+
+await loadLanguage("en");
+
+const rules = {};
+function pluralForm(lang, n) {
+  try {
+    return (rules[lang] || (rules[lang] = new Intl.PluralRules(lang))).select(Number(n));
+  } catch (e) {
+    return n === 1 ? "one" : "other";
+  }
+}
+
+/** The text for key in lang, with {name} filled from vars; vars.n picks the plural form. */
 export function translate(lang, key, vars) {
-  const text = (TEXTS[lang] && TEXTS[lang][key]) ?? TEXTS.en[key] ?? key;
+  let from = lang;
+  let text = TEXTS[lang] && TEXTS[lang][key];
+  if (text === undefined) { from = "en"; text = TEXTS.en && TEXTS.en[key]; }
+  if (text === undefined) return key;
+  if (typeof text === "object") {
+    const n = vars && vars.n !== undefined ? vars.n : 0;
+    text = text[pluralForm(from, n)] ?? text.other;
+  }
   return vars ? text.replace(/\{(\w+)\}/g, (m, v) => (v in vars ? String(vars[v]) : m)) : text;
 }

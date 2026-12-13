@@ -49,8 +49,13 @@ or design.
   field has its own change time (ms since the epoch, sent by the phone as `changed_at`); an older change of a
   field is ignored. The phone may make item ids itself, so a replayed add is not doubled. Deleted ids are kept 30
   days (tombstones), so a late replay cannot bring an item back. A tick adds to the item's count in the memory.
-- **UI language:** English, plus a Slovak translation chosen from the HA user's language. Non-ASCII text (Slovak)
-  is stored as `\u` escapes in JSON files, so the repo stays ASCII.
+- **UI language (changed 2026-12-13, the owner's wish):** one UTF-8 JSON file per language in
+  `frontend/translations/` (en, cs, de, es, fr, it, nl, pl, pt, sk, uk, zh-Hans; the owner does not want Russian),
+  loaded by `basket-i18n.js` (`pickLanguage`: "de-AT" -> de, "zh-*" -> zh-Hans, else English), cached by the
+  app's service worker. Plural forms via `Intl.PluralRules` (`{"one": ..., "few": ..., "other": ...}`). Dates,
+  decimal marks and A to Z follow the language (`_locale`, `_num`). Typed piece words of all languages are read
+  as `pcs` (`PIECE_WORDS`). HA's own `translations/` (setup dialog) has the same languages.
+  `tests/test_frontend.py` checks keys, placeholders and the language lists.
 - Tests need Python 3.14.2+ (`uv venv -p 3.14 .venv`); `requirements_test.txt` pins
   pytest-homeassistant-custom-component to the newest release (HA 2026.10.4 at the time).
 - **Card (step 2):** `frontend/basket-ui.js` holds the whole UI as the class `BasketView` (the PWA will extend
@@ -135,4 +140,4 @@ As in the owner's other repos (LAN Flow Card, Run Calendar Card; paths in `CLAUD
 - **No personal data in the repo:** no real IPs, hostnames, entity names, names of people or anything else from the
   owner's home. Examples and the demo use made-up names.
 - Ask the owner before anything outward-facing: making the repo public, releases, HACS submission.
-- Text: plain ASCII, short sentences.
+- Text: plain ASCII, short sentences. Only translation files (`*/translations/*.json`) are UTF-8.

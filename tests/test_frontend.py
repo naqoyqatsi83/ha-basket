@@ -1,5 +1,6 @@
 """The card and panel files are served; the sidebar page follows the option."""
 
+import json
 from pathlib import Path
 import re
 from typing import Any
@@ -18,6 +19,9 @@ async def test_frontend_files_served(hass: HomeAssistant, entry, hass_client) ->
         resp = await client.get(f"/basket_files/{name}")
         assert resp.status == 200, name
         assert "javascript" in resp.headers["Content-Type"]
+    resp = await client.get("/basket_files/translations/sk.json?v=1")
+    assert resp.status == 200
+    assert "Odosielam {n} zmien..." in await resp.text()
 
 
 async def _setup_with_frontend(hass: HomeAssistant, options: dict[str, Any]):
@@ -87,3 +91,54 @@ def test_service_worker_keeps_every_module() -> None:
             assert f"../basket_files/{name}?v=" in sw, (
                 f"{name} (imported by {source.name}) not in sw.js"
             )
+
+
+FRONTEND = Path(__file__).parent.parent / "custom_components" / "basket" / "frontend"
+PLURAL_FORMS = {"zero", "one", "two", "few", "many", "other"}
+
+
+def _languages(source: str) -> list[str]:
+    match = re.search(r"\[((?:\s*\"[\w-]+\",?)+)\s*\]", source)
+    assert match, "no list of languages"
+    return re.findall(r"\"([\w-]+)\"", match.group(1))
+
+
+def _placeholders(text: Any) -> set[str]:
+    texts = text.values() if isinstance(text, dict) else [text]
+    return {p for t in texts for p in re.findall(r"\{(\w+)\}", t)}
+
+
+def test_translations_complete() -> None:
+    """Every language has every text, with the same {placeholders}; plural forms have "other"."""
+    files = {
+        p.stem: json.loads(p.read_text(encoding="utf-8"))
+        for p in (FRONTEND / "translations").glob("*.json")
+    }
+    en = files["en"]
+    for lang, texts in files.items():
+        assert set(texts) == set(en), (lang, set(en) ^ set(texts))
+        for key, text in texts.items():
+            if isinstance(text, dict):
+                assert "other" in text and set(text) <= PLURAL_FORMS, (lang, key)
+            assert _placeholders(text) == _placeholders(en[key]), (lang, key)
+
+
+def test_languages_listed_everywhere() -> None:
+    """The language files, the list in basket-i18n.js, the service worker's list and Home
+    Assistant's own translations (the setup dialog) name the same languages."""
+    files = sorted(p.stem for p in (FRONTEND / "translations").glob("*.json"))
+    assert sorted(_languages((FRONTEND / "basket-i18n.js").read_text())) == files
+    sw = (FRONTEND / "app" / "sw.js").read_text()
+    assert sorted(_languages(sw.split("the texts")[1])) == files
+    backend = FRONTEND.parent / "translations"
+    assert sorted(p.stem for p in backend.glob("*.json")) == files
+    en = json.loads((backend / "en.json").read_text(encoding="utf-8"))
+
+    def keys(d: dict, prefix: str = "") -> set[str]:
+        out = set()
+        for k, v in d.items():
+            out |= keys(v, f"{prefix}{k}.") if isinstance(v, dict) else {prefix + k}
+        return out
+
+    for path in backend.glob("*.json"):
+        assert keys(json.loads(path.read_text(encoding="utf-8"))) == keys(en), path.name

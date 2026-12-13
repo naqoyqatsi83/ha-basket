@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "O Basket guarda as suas listas de compras. Dê um nome à primeira lista; pode adicionar mais depois.",
+        "data": {
+          "list_name": "Nome da primeira lista"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Introduza um nome."
+    },
+    "abort": {
+      "single_instance_allowed": "O Basket já está configurado. Adicione mais listas no próprio Basket."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do Basket",
+        "data": {
+          "sidebar": "Mostrar o Basket na barra lateral"
+        },
+        "data_description": {
+          "sidebar": "Uma página do Basket para cada utilizador, ao lado dos painéis. O cartão funciona de qualquer forma."
+        }
+      }
+    }
+  }
+}

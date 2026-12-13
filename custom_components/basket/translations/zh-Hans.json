@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket 保存你的购物清单。为第一个清单命名；以后可以添加更多。",
+        "data": {
+          "list_name": "第一个清单的名称"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "请输入名称。"
+    },
+    "abort": {
+      "single_instance_allowed": "Basket 已经设置好了。请在 Basket 中添加更多清单。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basket 选项",
+        "data": {
+          "sidebar": "在侧边栏中显示 Basket"
+        },
+        "data_description": {
+          "sidebar": "为每个用户提供一个 Basket 页面，位于仪表板旁边。卡片在任何情况下都可以使用。"
+        }
+      }
+    }
+  }
+}

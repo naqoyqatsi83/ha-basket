@@ -14,7 +14,7 @@
 
 // The texts come with the same ?v= as this file, so a browser never mixes an
 // old cached file with a new one after an update.
-const { translate } = await import(`./basket-i18n.js${new URL(import.meta.url).search}`);
+const { translate, pickLanguage, loadLanguage } = await import(`./basket-i18n.js${new URL(import.meta.url).search}`);
 const { qrSvg } = await import(`./basket-qr.js${new URL(import.meta.url).search}`);
 
 const css = `
@@ -212,11 +212,15 @@ export const newId = () =>
   Array.from((globalThis.crypto || {}).getRandomValues ? crypto.getRandomValues(new Uint8Array(16)) : Array.from({ length: 16 }, () => Math.random() * 256),
     (b) => (b & 255).toString(16).padStart(2, "0")).join("");
 
+/** Words for "pieces" that may be typed after a number, in the languages of Basket (longer ones first). */
+const PIECE_WORDS = ["pcs", "pce", "pc", "stk", "st", "szt", "ks", "pz", "uds", "ud", "un", "x", "\u4e2a"];
+const PIECES = PIECE_WORDS.join("|");
+
 /** Split "milk 2 l" into name and quantity. A number with an optional unit at the end is the quantity. */
 export function parseEntry(text) {
   const t = String(text).trim().split(/\s+/).join(" ");
-  const m = t.match(/^(.*\S)\s+((?:\d+(?:[.,]\d+)?|\d+\/\d+)\s*(?:x|pcs|pc|ks|g|dkg|kg|ml|dl|l|pack|pkg|bal)?\.?)$/i)
-    || t.match(/^((?:\d+(?:[.,]\d+)?)\s*(?:x|pcs|ks|g|dkg|kg|ml|dl|l)\.?)\s+(\D.*)$/i);
+  const m = t.match(new RegExp(`^(.*\\S)\\s+((?:\\d+(?:[.,]\\d+)?|\\d+\\/\\d+)\\s*(?:${PIECES}|g|dkg|kg|ml|dl|l|pack|pkg|bal)?\\.?)$`, "i"))
+    || t.match(new RegExp(`^((?:\\d+(?:[.,]\\d+)?)\\s*(?:${PIECES}|g|dkg|kg|ml|dl|l)\\.?)\\s+(\\D.*)$`, "i"));
   if (!m) return { name: t, quantity: "" };
   return /^\d/.test(m[1]) && m[2] && !/^\d/.test(m[2]) ? { name: m[2], quantity: m[1] } : { name: m[1], quantity: m[2] };
 }
@@ -230,10 +234,10 @@ const round = (n) => Math.round(n * 1000) / 1000;
 export function parseQty(text) {
   const t = String(text ?? "").trim().toLowerCase().replace(",", ".");
   if (!t) return { num: 0, unit: "pcs" };
-  const m = t.match(/^(\d+(?:\.\d+)?)\s*(x|pcs|pc|ks|kg|g|dkg|l|ml|dl)?\.?$/);
+  const m = t.match(new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*(${PIECES}|kg|g|dkg|l|ml|dl)?\\.?$`, "i"));
   if (!m) return null;
   let num = +m[1], unit = m[2] || "pcs";
-  if (unit === "x" || unit === "pc" || unit === "ks") unit = "pcs";
+  if (unit && PIECE_WORDS.includes(unit.toLowerCase())) unit = "pcs";
   if (unit === "dkg") { num *= 10; unit = "g"; }
   if (unit === "ml") { num /= 1000; unit = "l"; }
   if (unit === "dl") { num /= 10; unit = "l"; }
@@ -417,9 +421,31 @@ export class BasketView extends HTMLElement {
     this._resubscribe();
   }
 
+  /** The language, from Home Assistant or the phone: its texts load first, then the view is drawn again. */
   set lang(lang) {
-    const l = String(lang || "en").slice(0, 2);
-    if (l !== this._lang) { this._lang = l; this._built = false; this._render(); }
+    const l = pickLanguage(lang);
+    if (l === this._langWanted) return;
+    this._langWanted = l;
+    loadLanguage(l).then(() => {
+      if (this._langWanted !== l || l === this._lang) return;
+      this._lang = l;
+      this._built = false;
+      this._render();
+    });
+  }
+
+  /** The locale for dates, numbers and sorting (English with day-month dates, as written in Europe). */
+  get _locale() { return this._lang === "en" ? "en-GB" : this._lang; }
+
+  /** A number with the language's decimal mark: 0.5 or 0,5. */
+  _num(n) {
+    if (this._decLang !== this._lang) {
+      this._decLang = this._lang;
+      try {
+        this._dec = new Intl.NumberFormat(this._locale).formatToParts(1.5).find((p) => p.type === "decimal").value;
+      } catch (e) { this._dec = "."; }
+    }
+    return String(n).replace(".", this._dec);
   }
 
   get storageKey() { return "basket-card:list"; }
@@ -712,12 +738,11 @@ export class BasketView extends HTMLElement {
     if (list) this._addItem(list, state, entry.name, entry.quantity || "", entry.category || null, { quantity: false, cat: false });
   }
 
-  /** The label of a stored quantity: "2 pcs" becomes "2 ks" in Slovak; other text stays. */
+  /** The label of a stored quantity: "2 pcs" becomes "2 ks" in Slovak, "0.5 kg" "0,5 kg"; other text stays. */
   _qtyLabel(text) {
     const q = parseQty(text);
     if (!q || !q.num) return text || "";
-    const n = this._lang === "en" ? String(q.num) : String(q.num).replace(".", ",");
-    return `${n} ${this.t("unit." + q.unit)}`;
+    return `${this._num(q.num)} ${this.t("unit." + q.unit)}`;
   }
 
   /** The - amount + and unit buttons (scope "add": the composer, "sheet": the item editor). */
@@ -1005,7 +1030,7 @@ export class BasketView extends HTMLElement {
 
   /** A time for people: "today 09:12", "yesterday 18:40", "12 Dec 14:05" (with the year if not this one). */
   _when(ms) {
-    const d = new Date(ms), now = new Date(), lang = this._lang === "sk" ? "sk" : "en-GB";
+    const d = new Date(ms), now = new Date(), lang = this._locale;
     const time = d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
     const sameDay = (a, b) => a.toDateString() === b.toDateString();
     if (sameDay(d, now)) return this.t("today_at", { time });
@@ -1193,7 +1218,7 @@ export class BasketView extends HTMLElement {
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
     const cats = state.categories, known = new Set(cats.map((c) => c.id));
     if (list.sort === "name") {
-      const coll = new Intl.Collator(this._lang === "sk" ? "sk" : "en", { sensitivity: "base", numeric: true });
+      const coll = new Intl.Collator(this._locale, { sensitivity: "base", numeric: true });
       open.sort((a, b) => coll.compare(a.name, b.name));
     }
     const groups = cats.map((c, n) => ({ c, n, items: open.filter((i) => i.category === c.id) }));
@@ -1427,7 +1452,7 @@ export class BasketView extends HTMLElement {
     } else {
       num = stepQty(num, sh.unit, +d.qstep);
     }
-    field.value = num ? (this._lang === "en" ? String(num) : String(num).replace(".", ",")) : "";
+    field.value = num ? this._num(num) : "";
     sh.qnum = field.value;
   }
 }

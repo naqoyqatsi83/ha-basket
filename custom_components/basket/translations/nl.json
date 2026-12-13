@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket bewaart je boodschappenlijstjes. Geef de eerste lijst een naam; meer kun je later toevoegen.",
+        "data": {
+          "list_name": "Naam van de eerste lijst"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Voer een naam in."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket is al ingesteld. Voeg meer lijsten toe in Basket zelf."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basket-opties",
+        "data": {
+          "sidebar": "Basket in de zijbalk tonen"
+        },
+        "data_description": {
+          "sidebar": "Een Basket-pagina voor elke gebruiker, naast de dashboards. De kaart werkt hoe dan ook."
+        }
+      }
+    }
+  }
+}

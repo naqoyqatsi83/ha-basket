@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Basket",
+        "description": "Basket conserva le tue liste della spesa. Dai un nome alla prima lista; potrai aggiungerne altre in seguito.",
+        "data": {
+          "list_name": "Nome della prima lista"
+        }
+      }
+    },
+    "error": {
+      "empty_name": "Inserisci un nome."
+    },
+    "abort": {
+      "single_instance_allowed": "Basket è già configurato. Aggiungi altre liste direttamente in Basket."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni di Basket",
+        "data": {
+          "sidebar": "Mostra Basket nella barra laterale"
+        },
+        "data_description": {
+          "sidebar": "Una pagina Basket per ogni utente, accanto alle dashboard. La scheda funziona comunque."
+        }
+      }
+    }
+  }
+}

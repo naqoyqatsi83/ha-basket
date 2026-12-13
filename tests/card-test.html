@@ -7,6 +7,7 @@ import "../custom_components/basket/frontend/basket-card.js";
 import "../custom_components/basket/frontend/basket-panel.js";
 import { parseEntry, suggest, memoryKey, parseQty, formatQty, stepQty, convertQty } from "../custom_components/basket/frontend/basket-ui.js";
 import { FakeHass } from "../demo/fake-hass.js";
+import { translate, loadLanguage, pickLanguage } from "../custom_components/basket/frontend/basket-i18n.js";
 
 const log = [];
 const ok = (c, w) => log.push((c ? "PASS " : "FAIL ") + w);
@@ -34,6 +35,18 @@ async function run() {
   ok(formatQty(2, "pcs") === "2 pcs" && formatQty(0, "kg") === "" && formatQty(0.1 + 0.2, "l") === "0.3 l", "quantity text");
   ok(stepQty(0, "pcs", 1) === 1 && stepQty(1, "kg", 1) === 1.5 && stepQty(100, "g", -1) === 0 && stepQty(0, "l", -1) === 0, "steps per unit");
   ok(convertQty(0.5, "kg", "g") === 500 && convertQty(2, "pcs", "g") === 100 && convertQty(300, "g", "pcs") === 1 && convertQty(2, "pcs", "l") === 2, "unit switch");
+  ok(pq("2 Stk.") === '{"num":2,"unit":"pcs"}' && pq("4 szt") === '{"num":4,"unit":"pcs"}' && pq("3\u4e2a") === '{"num":3,"unit":"pcs"}'
+    && JSON.stringify(parseEntry("Eier 10 Stk")) === '{"name":"Eier","quantity":"10 Stk"}', "quantity: pieces in other languages");
+
+  // languages: one file each, plural forms from Intl.PluralRules
+  ok(pickLanguage("de-AT") === "de" && pickLanguage("zh-CN") === "zh-Hans" && pickLanguage("pt-BR") === "pt"
+    && pickLanguage("uk-UA") === "uk" && pickLanguage("xx") === "en" && pickLanguage(undefined) === "en", "language picked from a locale");
+  await Promise.all(["sk", "pl", "uk", "zh-Hans"].map(loadLanguage));
+  const tn = (lang, n) => translate(lang, "syncing", { n });
+  ok(tn("en", 1) === "Sending 1 change..." && tn("en", 3) === "Sending 3 changes...", "English: one, other");
+  ok(tn("sk", 1) === "Odosielam 1 zmenu..." && tn("sk", 3) === "Odosielam 3 zmeny..." && tn("sk", 5) === "Odosielam 5 zmien...", "Slovak: one, few, other");
+  ok(tn("pl", 22) === "Wysy\u0142anie 22 zmian..." && tn("pl", 5) === "Wysy\u0142anie 5 zmian..." && tn("uk", 21).includes("21 \u0437\u043c\u0456\u043d\u0438"), "Polish and Ukrainian forms");
+  ok(tn("zh-Hans", 2).includes("2") && translate("xx", "save") === "Save" && translate("de", "no.such.key") === "no.such.key", "fallbacks: English, then the key");
 
   // the card
   const hass = new FakeHass({ latency: 30 });
