@@ -374,6 +374,54 @@ class BasketStore:
         return item
 
     @callback
+    def import_items(
+        self,
+        list_id: str,
+        items: list[dict[str, Any]],
+        *,
+        user_id: str | None = None,
+        added_by: str | None = None,
+    ) -> dict[str, int]:
+        """Import items from another to-do list: [{"name", "quantity", "done"}].
+
+        Open items are added, unless the list has an open item of that name. Done ones are only
+        remembered for the suggestions. Returns the counts: added, skipped, remembered.
+        """
+        self.get_list(list_id, user_id)
+        have = {memory_key(i["name"]) for i in self.data["items"][list_id] if not i["done"]}
+        counts = {"added": 0, "skipped": 0, "remembered": 0}
+        for entry in items:
+            name = " ".join(str(entry.get("name") or "").split())
+            if not name:
+                continue
+            key = memory_key(name)
+            if entry.get("done"):
+                if key not in self.data["memory"]:
+                    self.data["memory"][key] = {
+                        "name": name,
+                        "quantity": "",
+                        "count": 0,
+                        "last_bought": None,
+                    }
+                    self._notify("memory", key)
+                    counts["remembered"] += 1
+                continue
+            if key in have:
+                counts["skipped"] += 1
+                continue
+            quantity = str(entry.get("quantity") or "").strip()
+            self.add_item(
+                list_id,
+                name,
+                quantity=quantity if 0 < len(quantity) <= 50 else None,
+                user_id=user_id,
+                added_by=added_by,
+            )
+            have.add(key)
+            counts["added"] += 1
+        return counts
+
+    @callback
     def update_item(
         self,
         list_id: str,

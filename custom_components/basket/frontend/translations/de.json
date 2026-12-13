@@ -105,5 +105,22 @@
   "cat.drinks": "Getränke",
   "cat.household": "Haushalt",
   "cat.personal": "Drogerie",
-  "sidebar_title": "Einkaufskorb"
+  "sidebar_title": "Einkaufskorb",
+  "import": "Importieren",
+  "import_title": "In {list} importieren",
+  "import_text": "Offene Einträge aus einer anderen To-do-Liste von Home Assistant werden hier hinzugefügt; was schon auf dieser Liste steht, wird übersprungen. Abgehakte werden nur für Vorschläge gemerkt. Die andere Liste bleibt, wie sie ist.",
+  "import_none": "In Home Assistant gibt es keine anderen To-do-Listen.",
+  "import_open": {
+    "one": "{n} offen",
+    "other": "{n} offen"
+  },
+  "import_go": "Importieren",
+  "import_done": {
+    "one": "{n} Artikel hinzugefügt.",
+    "other": "{n} Artikel hinzugefügt."
+  },
+  "import_skipped": {
+    "one": "{n} stand schon auf der Liste.",
+    "other": "{n} standen schon auf der Liste."
+  }
 }

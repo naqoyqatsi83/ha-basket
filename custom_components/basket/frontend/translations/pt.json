@@ -105,5 +105,22 @@
   "cat.drinks": "Bebidas",
   "cat.household": "Casa",
   "cat.personal": "Higiene pessoal",
-  "sidebar_title": "Cesto"
+  "sidebar_title": "Cesto",
+  "import": "Importar",
+  "import_title": "Importar para {list}",
+  "import_text": "Os itens por fazer de outra lista de tarefas do Home Assistant são adicionados aqui; os que já estão nesta lista são ignorados. Os marcados ficam só memorizados para sugestões. A outra lista fica como está.",
+  "import_none": "Não há outras listas de tarefas no Home Assistant.",
+  "import_open": {
+    "one": "{n} por fazer",
+    "other": "{n} por fazer"
+  },
+  "import_go": "Importar",
+  "import_done": {
+    "one": "{n} item adicionado.",
+    "other": "{n} itens adicionados."
+  },
+  "import_skipped": {
+    "one": "{n} já estava na lista.",
+    "other": "{n} já estavam na lista."
+  }
 }

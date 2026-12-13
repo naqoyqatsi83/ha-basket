@@ -109,5 +109,25 @@
   "cat.drinks": "Nápoje",
   "cat.household": "Domácnost",
   "cat.personal": "Drogerie",
-  "sidebar_title": "Košík"
+  "sidebar_title": "Košík",
+  "import": "Importovat",
+  "import_title": "Import do seznamu {list}",
+  "import_text": "Neodškrtnuté položky z jiného seznamu úkolů Home Assistantu se přidají sem; ty, které už v seznamu jsou, se přeskočí. Odškrtnuté se jen zapamatují pro návrhy. Druhý seznam zůstane, jak je.",
+  "import_none": "V Home Assistantu nejsou jiné seznamy úkolů.",
+  "import_open": {
+    "one": "{n} otevřená",
+    "few": "{n} otevřené",
+    "other": "{n} otevřených"
+  },
+  "import_go": "Importovat",
+  "import_done": {
+    "one": "Přidána {n} položka.",
+    "few": "Přidány {n} položky.",
+    "other": "Přidáno {n} položek."
+  },
+  "import_skipped": {
+    "one": "{n} už v seznamu byla.",
+    "few": "{n} už v seznamu byly.",
+    "other": "{n} už v seznamu bylo."
+  }
 }

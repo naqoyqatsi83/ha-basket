@@ -23,6 +23,8 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
 from . import images
@@ -52,6 +54,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_list_order,
         ws_forget,
         ws_image_delete,
+        ws_import_sources,
+        ws_import,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -377,3 +381,79 @@ def ws_image_delete(
     image_id = _store(hass).set_image(msg["name"], None)
     hass.async_create_task(images.async_delete(hass, image_id))
     connection.send_result(msg["id"])
+
+
+# import from another to-do list (Home Assistant's shopping list or any to-do entity)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "basket/import/sources"})
+@_handle_errors
+def ws_import_sources(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """The to-do lists that can be imported (not Basket's own), with their open items."""
+    registry = er.async_get(hass)
+    sources = []
+    for state in hass.states.async_all("todo"):
+        entry = registry.async_get(state.entity_id)
+        if entry is not None and entry.platform == DOMAIN:
+            continue
+        sources.append(
+            {
+                "entity_id": state.entity_id,
+                "name": state.name,
+                "open": int(state.state) if state.state.isdigit() else None,
+            }
+        )
+    sources.sort(key=lambda s: (s["entity_id"] != "todo.shopping_list", s["name"].casefold()))
+    connection.send_result(msg["id"], {"sources": sources})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/import",
+        vol.Required("list_id"): str,
+        vol.Required("entity_id"): vol.All(str, vol.Match(r"^todo\.\w+$")),
+    }
+)
+@websocket_api.async_response
+async def ws_import(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg
+) -> None:
+    """Copy the items of a to-do entity into a list. The other list is not changed."""
+    entity_id = msg["entity_id"]
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is not None and entry.platform == DOMAIN:
+        connection.send_error(msg["id"], "invalid", "That is a Basket list")
+        return
+    try:
+        store = _store(hass)
+        store.get_list(msg["list_id"], connection.user.id)
+        response = await hass.services.async_call(
+            "todo",
+            "get_items",
+            {"entity_id": entity_id, "status": ["needs_action", "completed"]},
+            blocking=True,
+            return_response=True,
+        )
+        items = (response or {}).get(entity_id, {}).get("items", [])
+        counts = store.import_items(
+            msg["list_id"],
+            [
+                {
+                    "name": item.get("summary"),
+                    "quantity": item.get("description"),
+                    "done": item.get("status") == "completed",
+                }
+                for item in items
+            ],
+            user_id=connection.user.id,
+            added_by=connection.user.name,
+        )
+    except BasketError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "import_failed", str(err))
+        return
+    connection.send_result(msg["id"], counts)

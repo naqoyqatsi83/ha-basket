@@ -173,6 +173,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .cat input { flex: 1; min-width: 0; border: 0; background: none; padding: 12px 4px; outline: none; }
 .cat .icon { width: 34px; height: 34px; }
 .cat .icon[disabled] { opacity: .25; cursor: default; }
+.btn[disabled] { opacity: .45; cursor: default; }
 .check { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
 .check input { width: 20px; height: 20px; accent-color: var(--b-accent); }
 .note { font-size: 13px; color: var(--secondary-text-color, #6b6c75); margin: -4px 0 12px; }
@@ -195,6 +196,7 @@ const ICON = {
   snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
   updown: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/>',
+  import: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',
   camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   az: '<path d="M3 10l3-7 3 7M4.3 7h3.4M3 14h6l-6 7h6M17 4v16M13 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
@@ -1173,6 +1175,39 @@ export class BasketView extends HTMLElement {
 
   shrinkImage(file) { return shrinkImage(file); }
 
+  // --- import from another to-do list ---
+
+  async _openImport() {
+    if (this._offline) { this._toast(this.t("needs_connection")); return; }
+    const sheet = this._sheet = { kind: "import", sources: null };
+    this._render();
+    try {
+      const r = await this._backend.call({ type: "basket/import/sources" });
+      sheet.sources = (r && r.sources) || [];
+      if (sheet.sources.length === 1) sheet.pick = 0;
+    } catch (err) {
+      sheet.sources = [];
+      this._toast(this.t("not_saved", { msg: (err && err.message) || err }));
+    }
+    this._render();
+  }
+
+  async _import(list) {
+    const sheet = this._sheet, src = sheet && sheet.sources && sheet.sources[sheet.pick];
+    if (!src || !list || sheet.busy) return;
+    sheet.busy = true;
+    this._render();
+    try {
+      const r = await this._backend.call({ type: "basket/import", list_id: list.id, entity_id: src.entity_id });
+      this._toast(this.t("import_done", { n: r.added }) + (r.skipped ? " " + this.t("import_skipped", { n: r.skipped }) : ""));
+      if (this._sheet === sheet) this._sheet = null;
+    } catch (err) {
+      sheet.busy = false;
+      this._toast(this.t("not_saved", { msg: (err && err.message) || err }));
+    }
+    this._render();
+  }
+
   /** Make the picture small on the phone, then send it. */
   async _uploadPicture(file, name) {
     if (this._offline) { this._toast(this.t("needs_connection")); return; }
@@ -1254,6 +1289,14 @@ export class BasketView extends HTMLElement {
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
         + this._sheetPicture(state, item, sh)
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
+    } else if (sh.kind === "import" && list) {
+      const src = sh.sources;
+      inner = head(this.t("import_title", { list: list.name })) + `<p class="note">${t("import_text")}</p>`
+        + (!src ? `<p class="note">${t("loading")}</p>`
+          : !src.length ? `<p class="note">${t("import_none")}</p>`
+          : `<div class="chips">${src.map((s, n) => `<button class="chip ${sh.pick === n ? "on" : ""}" data-impsrc="${n}">${esc(s.name)}${s.open !== null && s.open !== undefined ? ` <span class="n">${t("import_open", { n: s.open })}</span>` : ""}</button>`).join("")}</div>`)
+        + `<div class="row"><button class="btn" data-act="close">${t("cancel")}</button>`
+        + `<button class="btn main" data-act="importgo" ${sh.pick === undefined || sh.busy ? "disabled" : ""}>${t(sh.busy ? "loading" : "import_go")}</button></div>`;
     } else if (sh.kind === "pic") {
       const item = list && (state.items[list.id] || []).find((i) => i.id === sh.id);
       const id = item && this._imageId(state, item);
@@ -1282,6 +1325,7 @@ export class BasketView extends HTMLElement {
         + `<div class="chips"><button class="chip" data-act="cats">${icon("sections")}${t("sections")}</button>`
         + `<button class="chip ${list.sort === "name" ? "on" : ""}" data-act="sortaz" aria-pressed="${list.sort === "name"}">${icon("az")}${t("sort_az")}</button>`
         + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
+        + `<button class="chip" data-act="import">${icon("import")}${t("import")}</button>`
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
@@ -1353,6 +1397,7 @@ export class BasketView extends HTMLElement {
       [order[n], order[m]] = [order[m], order[n]];
       this._send({ type: "basket/category/order", order }); return;
     }
+    if (d.impsrc !== undefined) { this._sheet.pick = +d.impsrc; this._render(); return; }
     if (d.apppick !== undefined) { this._sheet.pick = +d.apppick; this._render(); return; }
     if (d.listmove) {
       const [id, dir] = d.listmove.split(":"), order = state.lists.map((l) => l.id), n = order.indexOf(id), m = n + +dir;
@@ -1372,6 +1417,8 @@ export class BasketView extends HTMLElement {
         return;
       }
       case "sortaz": if (list) this._send({ type: "basket/list/update", list_id: list.id, sort: list.sort === "name" ? "added" : "name" }); return;
+      case "import": this._openImport(); return;
+      case "importgo": this._import(list); return;
       case "draftpic": this.shadowRoot.querySelector(".draftfile").click(); return;
       case "draftpicdel": this._dropDraftPic(); this._renderSuggestions(); this._input.focus(); return;
       case "picdel": {

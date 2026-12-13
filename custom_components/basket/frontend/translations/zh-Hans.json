@@ -101,5 +101,19 @@
   "cat.drinks": "饮料",
   "cat.household": "家居用品",
   "cat.personal": "个人护理",
-  "sidebar_title": "购物篮"
+  "sidebar_title": "购物篮",
+  "import": "导入",
+  "import_title": "导入到 {list}",
+  "import_text": "Home Assistant 中另一个待办事项清单里未完成的项目会添加到这里；已在此清单中的会被跳过。已勾选的项目只会被记住用于建议。另一个清单保持不变。",
+  "import_none": "Home Assistant 中没有其他待办事项清单。",
+  "import_open": {
+    "other": "{n} 项未完成"
+  },
+  "import_go": "导入",
+  "import_done": {
+    "other": "已添加 {n} 项。"
+  },
+  "import_skipped": {
+    "other": "{n} 项已在清单中。"
+  }
 }
