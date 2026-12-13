@@ -23,6 +23,7 @@ const CLIENT_ID = APP_URL.href;
 const REDIRECT_URI = `${APP_URL.href}?auth_callback=1`;
 const TOKENS_KEY = "basket-app:tokens";
 const IMAGE_CACHE = "basket-images";
+const LANG_KEY = "basket-app:language"; // the language of the Home Assistant profile, kept for the next start
 
 /** Tokens: kept in localStorage, renewed shortly before they expire. */
 export class Auth {
@@ -270,7 +271,10 @@ const css = `
 class BasketApp extends BasketView {
   constructor() {
     super();
-    this.lang = navigator.language || "en";
+    // The language of the user's Home Assistant profile, like the sidebar page; the phone's until it is known.
+    let lang = null;
+    try { lang = localStorage.getItem(LANG_KEY); } catch (e) { /* private mode */ }
+    this.lang = lang || navigator.language || "en";
     this.auth = new Auth();
   }
 
@@ -303,6 +307,7 @@ class BasketApp extends BasketView {
           { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
       },
     });
+    this._socket.subscribe({ type: "frontend/subscribe_user_data", key: "language" }, (ev) => this._profileLanguage(ev));
     super.connectedCallback();
     this._socket.start();
     // Ask the browser to keep the stored lists even when space is short.
@@ -349,6 +354,15 @@ class BasketApp extends BasketView {
     } catch (e) { /* no cache: pictures need a connection */ }
   }
 
+  /** The profile's language settings came (at the start and when they change): {value: {language, ...}}. */
+  _profileLanguage(ev) {
+    const lang = ev && ev.value && ev.value.language;
+    try {
+      if (lang) localStorage.setItem(LANG_KEY, lang); else localStorage.removeItem(LANG_KEY);
+    } catch (e) { /* private mode */ }
+    this.lang = lang || navigator.language || "en";
+  }
+
   _onSocket(state) {
     if (state === "login") { this._showLogin(); return; }
     this._setOffline(state === "offline");
@@ -384,6 +398,7 @@ class BasketApp extends BasketView {
     if (!confirm(ask)) return;
     this.auth.logout();
     localStorage.removeItem(this.persistKey);
+    localStorage.removeItem(LANG_KEY);
     if (globalThis.caches) caches.delete(IMAGE_CACHE);
     this._server = null;
     this._pending = [];
