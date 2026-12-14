@@ -135,6 +135,9 @@ input.qn:focus { border-color: var(--b-accent); }
 .dpic .pic { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; }
 .dpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dpic .chip svg { width: 16px; height: 16px; }
+.dlink { padding: 0 10px 10px; }
+.dlink input { width: 100%; height: 38px; border-radius: 10px; border: 1px solid var(--divider-color, #d6d6dd); padding: 0 12px; background: var(--b-field); outline: none; }
+.dlink input:focus { border-color: var(--b-accent); }
 .picbig { display: grid; place-items: center; min-height: 200px; width: 100%; cursor: zoom-out; }
 .picbig img { max-width: 100%; max-height: 70vh; border-radius: 12px; display: block; }
 .item.pending .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--b-accent); margin-left: 6px; vertical-align: middle; }
@@ -434,6 +437,7 @@ export class BasketView extends HTMLElement {
     this._basketOpen = this._pref("basket-open") !== "0"; // open unless closed on this device
     this._snowOn = this._pref("snow") === "1";
     this._draft = null; // section and quantity of the item being typed
+    this._draftLink = false; // true while the link field of the item being typed is open
     this._hi = -1; // highlighted suggestion
     this._error = null;
   }
@@ -729,14 +733,17 @@ export class BasketView extends HTMLElement {
     const d = this._syncDraft();
     const { name } = parseEntry(this._input.value);
     if (!name) return;
+    const link = this._draftLink ? webUrl(this._linkInput.value) : "";
+    if (link === null) { this._toast(this.t("link_bad")); this._linkInput.focus(); return; }
     const quantity = d.text || formatQty(d.num, d.unit);
     this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet });
-    if (this._draftPic) {
-      this._sendPicture(this._draftPic.blob, name); // keeps the blob; shown under its own address
-      this._dropDraftPic();
-    }
+    if (link) this._send({ type: "basket/link/set", name, url: link });
+    if (this._draftPic) this._sendPicture(this._draftPic.blob, name); // keeps the blob; shown under its own address
+    const inLink = this.shadowRoot.activeElement === this._linkInput;
+    this._dropDraftExtras();
     this._input.value = "";
     this._draft = null;
+    if (inLink) this._input.focus(); // ready for the next item
   }
 
   /** Add an item; one already on the list or in the basket is updated instead. */
@@ -798,6 +805,7 @@ export class BasketView extends HTMLElement {
       <form class="add"><input class="entry" autocomplete="off" enterkeyhint="done" placeholder="${esc(this.t("add_placeholder"))}">
         <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button></form>
       <div class="sugg" hidden></div><div class="composer" hidden></div>
+      <div class="dlink" hidden><input type="url" inputmode="url" autocomplete="off" enterkeyhint="done" maxlength="2000" placeholder="https://"></div>
       <div class="chips quick" hidden></div><div class="body"></div>
       <canvas class="snow" hidden></canvas>
       <input type="file" accept="image/*" class="draftfile" hidden>
@@ -805,6 +813,12 @@ export class BasketView extends HTMLElement {
     this._snowRunning = false;
     const root = this.shadowRoot, input = root.querySelector(".entry");
     this._input = input;
+    // The link field of the item being typed stays outside the composer: no redraw replaces it while typing.
+    const linkInput = this._linkInput = root.querySelector(".dlink input");
+    linkInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); root.querySelector(".add").requestSubmit(); }
+      else if (e.key === "Escape") { this._draftLink = false; input.focus(); this._renderSuggestions(); }
+    });
     root.querySelector(".add").addEventListener("submit", (e) => {
       e.preventDefault();
       const s = this._suggestions();
@@ -852,7 +866,7 @@ export class BasketView extends HTMLElement {
       const n = this._suggestions().length;
       if (e.key === "ArrowDown" && n) { this._hi = (this._hi + 1) % n; this._renderSuggestions(); e.preventDefault(); }
       else if (e.key === "ArrowUp" && n) { this._hi = (this._hi - 1 + n) % n; this._renderSuggestions(); e.preventDefault(); }
-      else if (e.key === "Escape") { input.value = ""; this._draft = null; this._dropDraftPic(); this._renderSuggestions(); }
+      else if (e.key === "Escape") { input.value = ""; this._draft = null; this._dropDraftExtras(); this._renderSuggestions(); }
     });
     root.querySelector(".wrap").addEventListener("click", (e) => this._click(e));
     // A picture for the item being typed: kept until it is added. The file field stays outside the composer, so
@@ -864,7 +878,7 @@ export class BasketView extends HTMLElement {
       if (!file) return;
       try {
         const blob = await this.shrinkImage(file);
-        this._dropDraftPic();
+        if (this._draftPic) URL.revokeObjectURL(this._draftPic.url);
         this._draftPic = { blob, url: URL.createObjectURL(blob) };
       } catch (e) {
         this._toast(this.t("picture_bad"));
@@ -940,8 +954,9 @@ export class BasketView extends HTMLElement {
   _renderComposer(state) {
     const box = this.shadowRoot.querySelector(".composer");
     // Shown while the field has the focus or text: the new item being made.
-    const typing = !!(state && this._input && (this._input.value.trim() || this._focused || this._draftPic) && this._currentList(state));
+    const typing = !!(state && this._input && (this._input.value.trim() || this._focused || this._draftPic || this._draftLink) && this._currentList(state));
     box.hidden = !typing;
+    this.shadowRoot.querySelector(".dlink").hidden = !(typing && this._draftLink);
     if (!typing) { setHtml(box, ""); return; }
     const d = this._syncDraft();
     const chip = (id, label, n) => `<button type="button" class="chip ${(id || null) === d.cat ? "on" : ""}" data-dcat="${esc(id)}">${n >= 0 ? `<i style="background:${hue(n)}"></i>` : ""}${esc(label)}</button>`;
@@ -951,7 +966,9 @@ export class BasketView extends HTMLElement {
       + this._qtyRow("add", d.num, d.unit, d.text)
       + `<div class="dpic">${this._draftPic
         ? `<span class="pic"><img src="${esc(this._draftPic.url)}" alt=""></span><button type="button" class="chip" data-act="draftpicdel">${icon("x")}${esc(this.t("picture_remove"))}</button>`
-        : `<button type="button" class="chip" data-act="draftpic">${icon("camera")}${esc(this.t("picture_add"))}</button>`}</div>`);
+        : `<button type="button" class="chip" data-act="draftpic">${icon("camera")}${esc(this.t("picture_add"))}</button>`}`
+      + (this._draftLink ? `<button type="button" class="chip" data-act="draftlinkdel">${icon("x")}${esc(this.t("link_remove"))}</button>`
+        : `<button type="button" class="chip" data-act="draftlink">${icon("link")}${esc(this.t("link_add"))}</button>`) + `</div>`);
     if (!changed) return;
     const row = box.querySelector(".catrow"), on = row.querySelector(".chip.on");
     // Keep the row where the user left it; bring a section from the memory into view.
@@ -1278,9 +1295,11 @@ export class BasketView extends HTMLElement {
     }
   }
 
-  _dropDraftPic() {
+  /** Drop the picture and the link of the item being typed. */
+  _dropDraftExtras() {
     if (this._draftPic) URL.revokeObjectURL(this._draftPic.url);
     this._draftPic = null;
+    this._draftLink = false;
   }
 
   /** The sections in the order of this list's shop (its own order, or the shared one), each with its index in the
@@ -1433,7 +1452,7 @@ export class BasketView extends HTMLElement {
     if (!el) return;
     const state = this._state(), list = state && this._currentList(state);
     const d = el.dataset;
-    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._dropDraftPic(); this._render(); return; }
+    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._dropDraftExtras(); this._render(); return; }
     if (d.sugg !== undefined) { const s = this._suggestions()[+d.sugg]; if (s) this._pickSuggestion(s); this._input.focus(); this._render(); return; }
     if (d.quick) { const m = state.memory[d.quick]; if (m) this._addRemembered(m); this._render(); return; }
     if (d.dcat !== undefined) { Object.assign(this._syncDraft(), { cat: d.dcat || null, catSet: true }); this._renderSuggestions(); return; }
@@ -1477,7 +1496,15 @@ export class BasketView extends HTMLElement {
       case "import": this._openImport(); return;
       case "importgo": this._import(list); return;
       case "draftpic": this.shadowRoot.querySelector(".draftfile").click(); return;
-      case "draftpicdel": this._dropDraftPic(); this._renderSuggestions(); this._input.focus(); return;
+      case "draftpicdel": {
+        if (this._draftPic) URL.revokeObjectURL(this._draftPic.url);
+        this._draftPic = null; this._renderSuggestions(); this._input.focus(); return;
+      }
+      case "draftlink": {
+        this._draftLink = true; this._linkInput.value = "";
+        this._renderSuggestions(); this._linkInput.focus(); return;
+      }
+      case "draftlinkdel": this._draftLink = false; this._renderSuggestions(); this._input.focus(); return;
       case "picdel": {
         const item = list && (state.items[list.id] || []).find((i) => i.id === this._sheet.id);
         if (item) this._send({ type: "basket/image/delete", name: item.name });

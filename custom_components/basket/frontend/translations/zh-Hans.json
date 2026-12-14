@@ -48,6 +48,8 @@
   "link": "链接",
   "link_open": "打开链接",
   "link_bad": "这不是网址",
+  "link_add": "添加链接",
+  "link_remove": "移除链接",
   "age_d": "{n} 天",
   "age_w": "{n} 周",
   "age_m": "{n} 个月",

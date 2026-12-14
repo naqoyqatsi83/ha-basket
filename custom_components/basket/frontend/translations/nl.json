@@ -48,6 +48,8 @@
   "link": "Link",
   "link_open": "Link openen",
   "link_bad": "Dit is geen webadres",
+  "link_add": "Link toevoegen",
+  "link_remove": "Link verwijderen",
   "age_d": "{n} d",
   "age_w": "{n} wk",
   "age_m": "{n} mnd",

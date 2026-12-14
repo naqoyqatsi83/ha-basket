@@ -113,7 +113,8 @@ or design.
   calls: the browser tests replace `shrinkImage` and `_imageCache`; the real ones were checked in a real HA.
 - **Links (owner's wish, 2026-12-14):** like pictures, a link belongs to the memory entry (`link`: http or https
   address, at most 2000 characters, checked by `basket/link/set`; `webUrl` in the UI adds `https://` when no
-  scheme is typed). Set in the item editor, shown as a button on the row (`<a target=_blank rel=noopener>`).
+  scheme is typed). Set while adding (composer chip *Add link*; the field `.dlink` is outside the composer so
+  redraws keep it) or in the item editor, shown as a button on the row (`<a target=_blank rel=noopener>`).
   Unlike pictures it needs no file, so it waits in the offline queue.
 - **Redraws:** parts of the view are redrawn only when their HTML changed (`setHtml`); a redraw under a mouse
   press loses the click (#6). Changes that need a connection are shown at once (`_inflight`).

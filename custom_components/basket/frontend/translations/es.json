@@ -48,6 +48,8 @@
   "link": "Enlace",
   "link_open": "Abrir el enlace",
   "link_bad": "Esto no es una dirección web",
+  "link_add": "Añadir enlace",
+  "link_remove": "Quitar enlace",
   "age_d": "{n} d",
   "age_w": "{n} sem.",
   "age_m": "{n} mes.",
