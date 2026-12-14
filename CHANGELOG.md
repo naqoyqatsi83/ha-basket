@@ -5,6 +5,14 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.2.0rc4] - 2026-12-14
+
+A release candidate, to test from HACS (beta versions).
+
+### Added
+
+- A note can be written while adding an item: *Add note* next to *Add link* opens a field.
+
 ## [0.2.0rc3] - 2026-12-14
 
 A release candidate, to test from HACS (beta versions).
@@ -133,7 +141,8 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc3...HEAD
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc4...HEAD
+[0.2.0rc4]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc3...v0.2.0rc4
 [0.2.0rc3]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc2...v0.2.0rc3
 [0.2.0rc2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc1...v0.2.0rc2
 [0.2.0rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0rc1
