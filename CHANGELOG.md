@@ -5,45 +5,20 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
-## [0.2.0rc4] - 2026-12-14
-
-A release candidate, to test from HACS (beta versions).
+## [0.2.0] - 2026-12-14
 
 ### Added
 
-- A note can be written while adding an item: *Add note* next to *Add link* opens a field.
-
-## [0.2.0rc3] - 2026-12-14
-
-A release candidate, to test from HACS (beta versions).
-
-### Added
-
-- A note on an item (shown under its name) and an *Important* mark (red, first in its section), set in the item
-  editor; *Important* also while adding. Item fields `note` and `important` in `basket/item/add` and `update`.
+- Links on items (a web address, such as the product in an online shop): set while adding (*Add link*) or in the
+  item editor, opened from a button on the row. A link belongs to the item name in the memory, like the picture,
+  and waits in the offline queue. Only http and https addresses are accepted (`https://` is added when typed
+  without). Websocket command `basket/link/set`.
+- A note on an item, shown under its name, and an *Important* mark (red, first in its section). Both can be set
+  while adding (*Add note*, *Important*) or in the item editor. Item fields `note` and `important` in
+  `basket/item/add` and `basket/item/update`; Home Assistant's to-do page does not show them.
 - Undo: ticking, deleting an item and emptying the basket show a message with *Undo*. Deleted items can be
   brought back for an hour (`basket/item/restore`); the undo also works offline.
 - The shop app keeps the screen on while it is shown (`...` > *Screen on* turns it off on that phone).
-
-## [0.2.0rc2] - 2026-12-14
-
-A release candidate, to test from HACS (beta versions).
-
-### Added
-
-- A link can be set while adding an item: *Add link* next to *Add picture* opens a field; the link is checked and
-  saved with the new item.
-
-## [0.2.0rc1] - 2026-12-14
-
-A release candidate, to test from HACS (beta versions).
-
-### Added
-
-- Links on items (a web address, such as the product in an online shop): set in the item editor, opened from a
-  button on the row. A link belongs to the item name in the memory, like the picture, and waits in the offline
-  queue. Only http and https addresses are accepted (`https://` is added when typed without). Websocket command
-  `basket/link/set`.
 
 ## [0.1.0] - 2026-12-13
 
@@ -141,9 +116,6 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc4...HEAD
-[0.2.0rc4]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc3...v0.2.0rc4
-[0.2.0rc3]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc2...v0.2.0rc3
-[0.2.0rc2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc1...v0.2.0rc2
-[0.2.0rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0rc1
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/naqoyqatsi83/ha-basket/releases/tag/v0.1.0

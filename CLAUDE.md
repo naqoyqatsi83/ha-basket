@@ -9,7 +9,10 @@ screenshots; all checks green). The repo is public since 2026-12-13 (the owner's
 for testing from HACS (custom repository; releases since v0.1.0). `.github/workflows/validate.yml` runs HACS validation
 and hassfest; brand icon in `custom_components/basket/brand/` (source `docs/icon.svg`). Next: the owner's remarks,
 step 5 done: v0.1.0 released on GitHub
-(2026-12-13, tag on `main`, notes from the CHANGELOG section). Next releases the same way, each with the owner's OK.
+(2026-12-13, tag on `main`, notes from the CHANGELOG section). v0.2.0 released 2026-12-14 (links, notes, important,
+undo, screen on), after pre-releases v0.2.0rc1..rc4 tested by the owner from HACS (beta versions; the owner cannot
+install a branch, so test builds are pre-releases `--prerelease`, folded into one CHANGELOG section at release).
+Next releases the same way, each with the owner's OK.
 
 ## requirements (from the owner, 2026-12-13)
 
