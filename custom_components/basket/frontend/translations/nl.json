@@ -137,5 +137,7 @@
   "important": "Belangrijk",
   "note": "Notitie",
   "note_hint": "bijv. die in de blauwe verpakking",
+  "note_add": "Notitie toevoegen",
+  "note_remove": "Notitie verwijderen",
   "screen_on": "Scherm aan"
 }

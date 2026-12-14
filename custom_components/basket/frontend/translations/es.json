@@ -137,5 +137,7 @@
   "important": "Importante",
   "note": "Nota",
   "note_hint": "p. ej. el del paquete azul",
+  "note_add": "Añadir nota",
+  "note_remove": "Quitar nota",
   "screen_on": "Pantalla encendida"
 }

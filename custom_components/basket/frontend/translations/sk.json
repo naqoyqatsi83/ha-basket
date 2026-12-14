@@ -144,5 +144,7 @@
   "important": "Dôležité",
   "note": "Poznámka",
   "note_hint": "napr. to v modrom balení",
+  "note_add": "Pridať poznámku",
+  "note_remove": "Odstrániť poznámku",
   "screen_on": "Displej zapnutý"
 }

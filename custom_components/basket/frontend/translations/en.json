@@ -137,5 +137,7 @@
   "important": "Important",
   "note": "Note",
   "note_hint": "e.g. the one in the blue pack",
+  "note_add": "Add note",
+  "note_remove": "Remove note",
   "screen_on": "Screen on"
 }

@@ -151,5 +151,7 @@
   "important": "Ważne",
   "note": "Notatka",
   "note_hint": "np. ten w niebieskim opakowaniu",
+  "note_add": "Dodaj notatkę",
+  "note_remove": "Usuń notatkę",
   "screen_on": "Ekran włączony"
 }

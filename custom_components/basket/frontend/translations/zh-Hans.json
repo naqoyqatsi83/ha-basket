@@ -130,5 +130,7 @@
   "important": "重要",
   "note": "备注",
   "note_hint": "例如蓝色包装的那种",
+  "note_add": "添加备注",
+  "note_remove": "移除备注",
   "screen_on": "保持屏幕常亮"
 }

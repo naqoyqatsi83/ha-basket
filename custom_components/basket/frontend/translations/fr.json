@@ -137,5 +137,7 @@
   "important": "Important",
   "note": "Note",
   "note_hint": "p. ex. celui dans l'emballage bleu",
+  "note_add": "Ajouter une note",
+  "note_remove": "Retirer la note",
   "screen_on": "Écran allumé"
 }

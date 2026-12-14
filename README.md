@@ -38,8 +38,8 @@ Home Assistant.
   more tap. Adding an item that is in the basket puts it back on the list.
 - **Undo:** ticking, deleting an item and emptying the basket show a message with *Undo* for a few seconds.
 - **Notes and important items:** a note on an item (*the one in the blue pack*) shows under its name; an
-  important item has a red mark and comes first in its section. Both are set in the item editor; *Important* is
-  also a button while adding. Home Assistant's own to-do page does not show them (it shows the quantity).
+  important item has a red mark and comes first in its section. Both can be set while adding (*Important*, *Add note*)
+  or later in the item editor. Home Assistant's own to-do page does not show them (it shows the quantity).
 - **What is old and who added it:** items from past days show their age (*3 d*, *2 wk*), so leftovers stand
   out; the item editor says who added it and when.
 - **A to Z** if you like it: `...` > *A to Z* sorts the items within each section, per list.
