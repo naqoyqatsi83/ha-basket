@@ -33,6 +33,7 @@ export function demoData() {
     ["Ice cream", "", "frozen", 5, 14], ["Salmon", "", "meat", 4, 18], ["Cucumber", "", "produce", 12, 4],
   ].forEach((e) => remember(...e));
   memory["coffee beans"].image = "demo-coffee.svg"; // a picture, see DEMO_IMAGES
+  memory["coffee beans"].link = "https://shop.example/coffee-beans"; // a made-up shop
   const lists = [
     { id: "groceries", name: "Groceries", private: false, mine: false, created: now - 40 * DAY, changed: now - 3600000 },
     { id: "drugstore", name: "Drugstore", private: false, mine: true, created: now - 12 * DAY, changed: now - 5 * DAY },
@@ -68,6 +69,7 @@ export const FIELDS = {
   "basket/list/update": ["list_id", "name", "private", "sort"],
   "basket/memory/forget": ["name"],
   "basket/image/delete": ["name"],
+  "basket/link/set": ["name", "url"],
   "basket/import": ["entity_id", "list_id"],
 };
 
@@ -263,6 +265,16 @@ export class FakeHass {
       case "basket/image/delete": {
         const key = memoryKey(msg.name), m = d.memory[key];
         if (m && m.image) { this.images.delete(m.image); delete m.image; this.emit({ memory: { [key]: m } }); }
+        return null;
+      }
+      case "basket/link/set": {
+        const key = memoryKey(msg.name);
+        if (msg.url && !/^https?:\/\/[^\s/?#]+/i.test(msg.url)) throw { code: "invalid_format", message: "not a web address" };
+        let m = d.memory[key];
+        if (!m && !msg.url) return null;
+        if (!m) m = d.memory[key] = { name: msg.name.trim(), quantity: "", category: null, count: 0, last_bought: null };
+        if (msg.url) m.link = msg.url; else delete m.link;
+        this.emit({ memory: { [key]: m } });
         return null;
       }
       case "basket/category/add": {

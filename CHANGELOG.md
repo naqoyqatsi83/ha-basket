@@ -5,6 +5,13 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+### Added
+
+- Links on items (a web address, such as the product in an online shop): set in the item editor, opened from a
+  button on the row. A link belongs to the item name in the memory, like the picture, and waits in the offline
+  queue. Only http and https addresses are accepted (`https://` is added when typed without). Websocket command
+  `basket/link/set`.
+
 ## [0.1.0] - 2026-12-13
 
 The first release.
