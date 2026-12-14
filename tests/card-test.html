@@ -466,6 +466,111 @@ async function run() {
     entry.blur();
     await wait(250);
 
+    // note and important: on the row, set in the editor; important items first in their section
+    const toast = root.querySelector(".toast");
+    ok(rowOf("Chicken breast").querySelector(".inote").textContent === "free range" && rowOf("Batteries AA").querySelector(".imp") && rowOf("Batteries AA").classList.contains("important"), "row: note and important mark");
+    const secNames = (sec) => { const out = []; let el = [...root.querySelectorAll(".body .sec")].find((x) => x.textContent.includes(sec)); while ((el = el.nextElementSibling) && el.classList.contains("item")) out.push(el.querySelector(".name").textContent); return out; };
+    const firstDairy = secNames("Dairy")[0];
+    const yog = g().find((i) => i.name === "Yogurt");
+    root.querySelector(`[data-edit="${yog.id}"]`).click();
+    await wait(30);
+    sheet.querySelector('[name="note"]').value = "  greek ";
+    sheet.querySelector('[name="important"]').checked = true;
+    sheet.querySelector('[data-act="saveitem"]').click();
+    await wait(150);
+    ok(yog.note === "greek" && yog.important === true, "editor: note and important saved");
+    ok(firstDairy !== "Yogurt" && secNames("Dairy")[0] === "Yogurt", "important first in its section");
+    root.querySelector(`[data-edit="${yog.id}"]`).click();
+    await wait(30);
+    ok(sheet.querySelector('[name="note"]').value === "greek" && sheet.querySelector('[name="important"]').checked, "editor shows them");
+    sheet.querySelector('[name="important"]').checked = false;
+    sheet.querySelector('[name="note"]').value = "";
+    sheet.querySelector('[data-act="saveitem"]').click();
+    await wait(150);
+    ok(yog.note === "" && yog.important === false && !rowOf("Yogurt").querySelector(".inote"), "and cleared");
+    // important while adding
+    entry.focus();
+    entry.value = "Lemons";
+    entry.dispatchEvent(new Event("input"));
+    comp.querySelector('[data-act="dimp"]').click();
+    ok(comp.querySelector('[data-act="dimp"]').classList.contains("on"), "composer: important on");
+    root.querySelector(".add").requestSubmit();
+    await wait(150);
+    ok(g().find((i) => i.name === "Lemons").important === true, "added as important");
+    entry.blur();
+    await wait(250);
+
+    // undo: a tick, a delete, emptying the basket
+    const lemons = g().find((i) => i.name === "Lemons");
+    rowOf("Lemons").querySelector(".tick").click();
+    await wait(150);
+    ok(lemons.done && toast.textContent.includes("Lemons") && toast.querySelector('[data-act="undo"]'), "tick: message with Undo");
+    toast.querySelector('[data-act="undo"]').click();
+    ok(!rowOf("Lemons").classList.contains("done") && !toast.querySelector(".undo"), "undo shown at once, message gone");
+    await wait(150);
+    ok(!lemons.done, "tick undone on the server");
+    const before = g().map((i) => i.id).join();
+    root.querySelector(`[data-edit="${lemons.id}"]`).click();
+    await wait(30);
+    sheet.querySelector('[data-act="delitem"]').click();
+    await wait(150);
+    ok(!g().some((i) => i.id === lemons.id) && !rowOf("Lemons") && toast.querySelector(".undo"), "delete: gone, with Undo");
+    toast.querySelector('[data-act="undo"]').click();
+    ok(rowOf("Lemons"), "back at once");
+    await wait(150);
+    ok(g().map((i) => i.id).join() === before && g().find((i) => i.id === lemons.id).important, "back on the server, in its place, as it was");
+    rowOf("Lemons").querySelector(".tick").click();
+    await wait(150);
+    const doneIds = g().filter((i) => i.done).map((i) => i.id).join();
+    root.querySelector('[data-act="clear"]').click();
+    await wait(30);
+    sheet.querySelector('[data-act="clearyes"]').click();
+    await wait(150);
+    ok(doneIds && !g().some((i) => i.done) && toast.querySelector(".undo"), "basket emptied, with Undo");
+    toast.querySelector('[data-act="undo"]').click();
+    await wait(150);
+    ok(g().filter((i) => i.done).map((i) => i.id).join() === doneIds, "basket back");
+    // offline: the delete and its undo wait in the queue, in order
+    const realCall = card._backend.call;
+    card._backend.call = () => Promise.reject({ offline: true });
+    card._setOffline(true);
+    root.querySelector(`[data-edit="${lemons.id}"]`).click();
+    await wait(30);
+    sheet.querySelector('[data-act="delitem"]').click();
+    await wait(30);
+    toast.querySelector('[data-act="undo"]').click();
+    ok(rowOf("Lemons") && card._pending.length === 2, "offline: delete and undo queued, item shown");
+    card._backend.call = realCall;
+    card._setOffline(false);
+    card._flush();
+    for (let k = 0; k < 40 && card._pending.length; k++) await wait(50);
+    ok(g().some((i) => i.id === lemons.id) && !card._pending.length, "online again: item still there");
+    // the tick before put Lemons in the basket; the undo brought it back there
+    ok(g().find((i) => i.id === lemons.id).done, "restored as it was (done)");
+
+    // keep the screen on: only where the view offers it (the shop app), switchable in the list menu
+    const locks = [];
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async () => { const l = new EventTarget(); l.released = false; l.release = async () => { l.released = true; }; locks.push(l); return l; } } });
+    card._keepAwake();
+    await wait(30);
+    ok(!locks.length, "dashboard: screen not kept on");
+    Object.defineProperty(card, "keepAwakeOption", { configurable: true, get: () => true });
+    card._keepAwake();
+    await wait(30);
+    ok(locks.length === 1 && card._wakeLock === locks[0], "shop app: screen kept on");
+    root.querySelector(".menu").click();
+    await wait(30);
+    sheet.querySelector('[data-act="awake"]').click();
+    await wait(30);
+    ok(locks[0].released && !card._wakeLock && card._pref("awake") === "0", "turned off in the menu");
+    sheet.querySelector('[data-act="awake"]').click();
+    await wait(30);
+    ok(locks.length === 2 && card._wakeLock === locks[1], "and on again");
+    sheet.querySelector('[data-act="close"]').click();
+    delete card.keepAwakeOption;
+    card._keepAwake();
+    await wait(30);
+
     // import from another to-do list of Home Assistant: open items added, done ones remembered, no doubles
     root.querySelector(".menu").click();
     await wait(30);

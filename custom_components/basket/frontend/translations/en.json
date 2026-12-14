@@ -129,5 +129,13 @@
     "other": "{n} were already on the list."
   },
   "own_order": "Own order for {list} (another shop)",
-  "sections_note_own": "In the order you walk through this list's shop. Names and new sections are shared by all lists; tap a name to rename it."
+  "sections_note_own": "In the order you walk through this list's shop. Names and new sections are shared by all lists; tap a name to rename it.",
+  "ticked": "{name} is in the basket",
+  "undo": "Undo",
+  "deleted": "{name} deleted",
+  "cleared": "Basket emptied ({n})",
+  "important": "Important",
+  "note": "Note",
+  "note_hint": "e.g. the one in the blue pack",
+  "screen_on": "Screen on"
 }

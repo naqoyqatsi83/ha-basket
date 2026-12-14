@@ -129,5 +129,13 @@
     "other": "{n} erano già nella lista."
   },
   "own_order": "Ordine proprio per {list} (altro negozio)",
-  "sections_note_own": "Nell'ordine in cui giri il negozio di questa lista. I nomi e i nuovi reparti sono comuni a tutte le liste; tocca un nome per rinominarlo."
+  "sections_note_own": "Nell'ordine in cui giri il negozio di questa lista. I nomi e i nuovi reparti sono comuni a tutte le liste; tocca un nome per rinominarlo.",
+  "ticked": "{name} è nel cestino",
+  "undo": "Annulla",
+  "deleted": "{name} eliminato",
+  "cleared": "Cestino svuotato ({n})",
+  "important": "Importante",
+  "note": "Nota",
+  "note_hint": "es. quello nella confezione blu",
+  "screen_on": "Schermo acceso"
 }

@@ -282,6 +282,8 @@ class BasketApp extends BasketView {
 
   get showAppLink() { return false; }
 
+  get keepAwakeOption() { return true; }
+
   get storageKey() { return "basket-app:list"; }
 
   get wideFrom() { return 760; }
@@ -310,6 +312,9 @@ class BasketApp extends BasketView {
     this._socket.subscribe({ type: "frontend/subscribe_user_data", key: "language" }, (ev) => this._profileLanguage(ev));
     super.connectedCallback();
     this._socket.start();
+    // Keep the screen on while shopping (a cart in one hand); asked again each time the app is shown.
+    document.addEventListener("visibilitychange", () => this._keepAwake());
+    this._keepAwake();
     // Ask the browser to keep the stored lists even when space is short.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }

@@ -116,6 +116,14 @@ or design.
   scheme is typed). Set while adding (composer chip *Add link*; the field `.dlink` is outside the composer so
   redraws keep it) or in the item editor, shown as a button on the row (`<a target=_blank rel=noopener>`).
   Unlike pictures it needs no file, so it waits in the offline queue.
+- **Note, important, undo, screen on (owner's wish, 2026-12-14):** `note` (text, max 500) and `important`
+  (bool) are item fields with their own change time, like the others; not in the to-do entity (its description
+  is the quantity). Important items come first in their section. Undo is a button in the message (`_toast(msg,
+  undo)`) after a tick, a delete and emptying the basket. A delete is undone by `basket/item/restore`: the store
+  keeps deleted items in memory for an hour (`_trash`, not saved), puts them back at their place and drops their
+  tombstones; the phone sends the items along as `_items` (keys starting with `_` are not sent), so the undo shows
+  at once and works offline in the queue. The shop app keeps the screen on (Screen Wake Lock, asked again when
+  shown; `keepAwakeOption`, menu chip *Screen on*, pref `awake`).
 - **Redraws:** parts of the view are redrawn only when their HTML changed (`setHtml`); a redraw under a mouse
   press loses the click (#6). Changes that need a connection are shown at once (`_inflight`).
 - **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);

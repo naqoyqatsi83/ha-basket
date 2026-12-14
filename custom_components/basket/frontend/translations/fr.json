@@ -129,5 +129,13 @@
     "other": "{n} étaient déjà sur la liste."
   },
   "own_order": "Ordre propre pour {list} (autre magasin)",
-  "sections_note_own": "Dans l'ordre où vous parcourez le magasin de cette liste. Les noms et les nouveaux rayons sont communs à toutes les listes ; touchez un nom pour le renommer."
+  "sections_note_own": "Dans l'ordre où vous parcourez le magasin de cette liste. Les noms et les nouveaux rayons sont communs à toutes les listes ; touchez un nom pour le renommer.",
+  "ticked": "{name} est dans le panier",
+  "undo": "Annuler",
+  "deleted": "{name} supprimé",
+  "cleared": "Panier vidé ({n})",
+  "important": "Important",
+  "note": "Note",
+  "note_hint": "p. ex. celui dans l'emballage bleu",
+  "screen_on": "Écran allumé"
 }

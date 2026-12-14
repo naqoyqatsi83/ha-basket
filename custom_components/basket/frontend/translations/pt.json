@@ -129,5 +129,13 @@
     "other": "{n} já estavam na lista."
   },
   "own_order": "Ordem própria para {list} (outra loja)",
-  "sections_note_own": "Pela ordem em que percorre a loja desta lista. Os nomes e as novas secções são comuns a todas as listas; toque num nome para o mudar."
+  "sections_note_own": "Pela ordem em que percorre a loja desta lista. Os nomes e as novas secções são comuns a todas as listas; toque num nome para o mudar.",
+  "ticked": "{name} está no cesto",
+  "undo": "Desfazer",
+  "deleted": "{name} eliminado",
+  "cleared": "Cesto esvaziado ({n})",
+  "important": "Importante",
+  "note": "Nota",
+  "note_hint": "p. ex. o da embalagem azul",
+  "screen_on": "Ecrã ligado"
 }

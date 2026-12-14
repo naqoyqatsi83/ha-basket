@@ -31,7 +31,7 @@ import voluptuous as vol
 
 from . import images
 from .const import DOMAIN
-from .store import SORTS, BasketError, BasketStore
+from .store import ITEM_FIELDS, SORTS, BasketError, BasketStore
 
 type Msg = dict[str, Any]
 type Handler = Callable[[HomeAssistant, websocket_api.ActiveConnection, Msg], None]
@@ -50,6 +50,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_update,
         ws_tick,
         ws_delete,
+        ws_restore,
         ws_category_add,
         ws_category_delete,
         ws_category_order,
@@ -95,6 +96,8 @@ def _list_info(lst: dict[str, Any], user_id: str | None) -> dict[str, Any]:
 
 def _item_info(item: dict[str, Any]) -> dict[str, Any]:
     info = {key: item[key] for key in ("id", "name", "quantity", "category", "done", "done_at")}
+    info["note"] = item.get("note", "")
+    info["important"] = item.get("important", False)
     info["added"] = item.get("added")
     info["added_by"] = item.get("added_by")
     info["changed"] = (
@@ -219,6 +222,7 @@ _CHANGE = {
 }
 _ITEM_NAME = vol.All(str, vol.Length(min=1, max=200))
 _QUANTITY = vol.All(str, vol.Length(max=50))
+_NOTE = vol.All(str, vol.Length(max=500))
 
 
 @websocket_api.websocket_command(
@@ -230,6 +234,8 @@ _QUANTITY = vol.All(str, vol.Length(max=50))
         vol.Optional("quantity"): _QUANTITY,
         vol.Optional("category"): vol.Any(None, str),
         vol.Optional("done", default=False): bool,
+        vol.Optional("note"): _NOTE,
+        vol.Optional("important"): bool,
     }
 )
 @_handle_errors
@@ -245,6 +251,8 @@ def ws_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
         changed_at=msg.get("changed_at"),
         user_id=connection.user.id,
         added_by=connection.user.name,
+        note=msg.get("note"),
+        important=msg.get("important"),
     )
     connection.send_result(msg["id"], {"item": item and _item_info(item)})
 
@@ -258,12 +266,14 @@ def ws_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
         vol.Optional("quantity"): _QUANTITY,
         vol.Optional("category"): vol.Any(None, str),
         vol.Optional("done"): bool,
+        vol.Optional("note"): _NOTE,
+        vol.Optional("important"): bool,
     }
 )
 @_handle_errors
 def ws_update(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
     """Change fields of an item. Returns {"item": ...} or {"item": null}."""
-    fields = {k: msg[k] for k in ("name", "quantity", "category", "done") if k in msg}
+    fields = {k: msg[k] for k in ITEM_FIELDS if k in msg}
     item = _store(hass).update_item(
         msg["list_id"],
         msg["item_id"],
@@ -309,6 +319,21 @@ def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     """Delete items."""
     _store(hass).delete_items(msg["list_id"], msg["item_ids"], user_id=connection.user.id)
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/item/restore",
+        vol.Required("list_id"): str,
+        vol.Required("item_ids"): [str],
+        vol.Optional("changed_at"): vol.All(int, vol.Range(min=1)),
+    }
+)
+@_handle_errors
+def ws_restore(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
+    """Bring deleted items back (undo of a delete, within an hour)."""
+    items = _store(hass).restore_items(msg["list_id"], msg["item_ids"], user_id=connection.user.id)
+    connection.send_result(msg["id"], {"items": [_item_info(i) for i in items]})
 
 
 @websocket_api.websocket_command(
