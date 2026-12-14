@@ -5,6 +5,18 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.2.0rc3] - 2026-12-14
+
+A release candidate, to test from HACS (beta versions).
+
+### Added
+
+- A note on an item (shown under its name) and an *Important* mark (red, first in its section), set in the item
+  editor; *Important* also while adding. Item fields `note` and `important` in `basket/item/add` and `update`.
+- Undo: ticking, deleting an item and emptying the basket show a message with *Undo*. Deleted items can be
+  brought back for an hour (`basket/item/restore`); the undo also works offline.
+- The shop app keeps the screen on while it is shown (`...` > *Screen on* turns it off on that phone).
+
 ## [0.2.0rc2] - 2026-12-14
 
 A release candidate, to test from HACS (beta versions).
@@ -121,7 +133,8 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc2...HEAD
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc3...HEAD
+[0.2.0rc3]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc2...v0.2.0rc3
 [0.2.0rc2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0rc1...v0.2.0rc2
 [0.2.0rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0rc1
 [0.1.0]: https://github.com/naqoyqatsi83/ha-basket/releases/tag/v0.1.0
