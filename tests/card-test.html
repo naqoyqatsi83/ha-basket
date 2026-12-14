@@ -442,14 +442,14 @@ async function run() {
     await editLink("");
     ok(!hass.data.memory.cucumber.link && !rowOf("Cucumber").querySelector(".lnk"), "link removed");
     // a link for a new item, while typing it: checked and sent when the item is added
-    const dlink = root.querySelector(".dlink"), dlinkIn = dlink.querySelector("input");
+    const dlink = root.querySelector('.dfield[data-f="link"]'), dlinkIn = dlink.querySelector("input");
     entry.focus();
     entry.value = "Wall plugs";
     entry.dispatchEvent(new Event("input"));
-    ok(comp.querySelector('[data-act="draftlink"]') && dlink.hidden, "composer: add a link, field closed");
-    comp.querySelector('[data-act="draftlink"]').click();
+    ok(comp.querySelector('[data-dfield="link"]:not([data-open])') && dlink.hidden, "composer: add a link, field closed");
+    comp.querySelector('[data-dfield="link"]:not([data-open])').click();
     await wait(30);
-    ok(!dlink.hidden && root.activeElement === dlinkIn && comp.querySelector('[data-act="draftlinkdel"]'), "link field open, focused");
+    ok(!dlink.hidden && root.activeElement === dlinkIn && comp.querySelector('[data-dfield="link"][data-open]'), "link field open, focused");
     card._render();
     await wait(300);
     ok(!dlink.hidden && !comp.hidden, "stays open while the add field has no focus");
@@ -497,6 +497,36 @@ async function run() {
     root.querySelector(".add").requestSubmit();
     await wait(150);
     ok(g().find((i) => i.name === "Lemons").important === true, "added as important");
+    // a note while adding, together with a link: both fields open, Enter in either adds
+    const dnote = root.querySelector('.dfield[data-f="note"]'), dnoteIn = dnote.querySelector("input");
+    entry.focus();
+    entry.value = "Olive oil";
+    entry.dispatchEvent(new Event("input"));
+    comp.querySelector('[data-dfield="note"]').click();
+    await wait(30);
+    ok(!dnote.hidden && root.activeElement === dnoteIn && comp.querySelector('[data-dfield="note"][data-open]'), "composer: note field open, focused");
+    dnoteIn.value = " the green bottle ";
+    comp.querySelector('[data-dfield="link"]').click();
+    await wait(30);
+    root.querySelector('.dfield[data-f="link"] input').value = "shop.example/oil";
+    dnoteIn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    for (let k = 0; k < 40 && !(hass.data.memory["olive oil"] || {}).link; k++) await wait(50);
+    await wait(100);
+    const oil = g().find((i) => i.name === "Olive oil");
+    ok(oil && oil.note === "the green bottle" && hass.data.memory["olive oil"].link === "https://shop.example/oil" && rowOf("Olive oil").querySelector(".inote"), "added with its note and link");
+    ok(dnote.hidden, "note field closed");
+    // closing the note field drops what was typed in it
+    entry.value = "Vinegar";
+    entry.dispatchEvent(new Event("input"));
+    comp.querySelector('[data-dfield="note"]').click();
+    await wait(30);
+    dnoteIn.value = "not this";
+    comp.querySelector('[data-dfield="note"][data-open]').click();
+    await wait(30);
+    ok(dnote.hidden && root.activeElement === entry, "note field closed, back in the add field");
+    root.querySelector(".add").requestSubmit();
+    await wait(150);
+    ok(g().find((i) => i.name === "Vinegar").note === "", "added without the note");
     entry.blur();
     await wait(250);
 

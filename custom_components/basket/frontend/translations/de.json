@@ -137,5 +137,7 @@
   "important": "Wichtig",
   "note": "Notiz",
   "note_hint": "z. B. das in der blauen Packung",
+  "note_add": "Notiz hinzufügen",
+  "note_remove": "Notiz entfernen",
   "screen_on": "Bildschirm an"
 }
