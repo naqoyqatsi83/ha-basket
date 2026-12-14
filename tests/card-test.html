@@ -441,6 +441,30 @@ async function run() {
     await wait(30);
     await editLink("");
     ok(!hass.data.memory.cucumber.link && !rowOf("Cucumber").querySelector(".lnk"), "link removed");
+    // a link for a new item, while typing it: checked and sent when the item is added
+    const dlink = root.querySelector(".dlink"), dlinkIn = dlink.querySelector("input");
+    entry.focus();
+    entry.value = "Wall plugs";
+    entry.dispatchEvent(new Event("input"));
+    ok(comp.querySelector('[data-act="draftlink"]') && dlink.hidden, "composer: add a link, field closed");
+    comp.querySelector('[data-act="draftlink"]').click();
+    await wait(30);
+    ok(!dlink.hidden && root.activeElement === dlinkIn && comp.querySelector('[data-act="draftlinkdel"]'), "link field open, focused");
+    card._render();
+    await wait(300);
+    ok(!dlink.hidden && !comp.hidden, "stays open while the add field has no focus");
+    dlinkIn.value = "not a link";
+    dlinkIn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await wait(150);
+    ok(!hass.data.items.groceries.some((i) => i.name === "Wall plugs") && entry.value === "Wall plugs", "not a web address: nothing added");
+    dlinkIn.value = "shop.example/wall-plugs";
+    dlinkIn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    for (let k = 0; k < 40 && !(hass.data.memory["wall plugs"] || {}).link; k++) await wait(50);
+    await wait(100);
+    ok(hass.data.items.groceries.some((i) => i.name === "Wall plugs") && hass.data.memory["wall plugs"].link === "https://shop.example/wall-plugs" && rowOf("Wall plugs").querySelector("a.lnk"), "added with its link");
+    ok(dlink.hidden && root.activeElement === entry && !entry.value, "link field closed, ready for the next item");
+    entry.blur();
+    await wait(250);
 
     // import from another to-do list of Home Assistant: open items added, done ones remembered, no doubles
     root.querySelector(".menu").click();

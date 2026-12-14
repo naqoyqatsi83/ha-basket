@@ -48,6 +48,8 @@
   "link": "Odkaz",
   "link_open": "Otevřít odkaz",
   "link_bad": "Toto není webová adresa",
+  "link_add": "Přidat odkaz",
+  "link_remove": "Odebrat odkaz",
   "age_d": "{n} d",
   "age_w": "{n} týd.",
   "age_m": "{n} měs.",
