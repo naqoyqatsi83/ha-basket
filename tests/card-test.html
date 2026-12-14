@@ -419,6 +419,29 @@ async function run() {
     entry.blur();
     await wait(250);
 
+    // links: on the item name like the picture, opened from the row in a new tab, set in the item editor
+    const lnk = rowOf("Coffee beans").querySelector("a.lnk");
+    ok(lnk && lnk.getAttribute("href") === "https://shop.example/coffee-beans" && lnk.target === "_blank" && lnk.rel.includes("noopener"), "row: link opens in a new tab");
+    ok(!rowOf("Cucumber").querySelector(".lnk"), "no link, no button");
+    const editLink = async (value) => {
+      root.querySelector(`[data-edit="${g().find((i) => i.name === "Cucumber").id}"]`).click();
+      await wait(30);
+      const f = sheet.querySelector('[name="link"]');
+      const before = f.value;
+      f.value = value;
+      sheet.querySelector('[data-act="saveitem"]').click();
+      await wait(150);
+      return before;
+    };
+    await editLink(" shop.example/cucumber ");
+    ok(hass.data.memory.cucumber.link === "https://shop.example/cucumber" && rowOf("Cucumber").querySelector("a.lnk"), "typed without https://: added, shown on the row");
+    ok(await editLink("javascript:alert(1)") === "https://shop.example/cucumber", "editor shows the link");
+    ok(sheet.open && hass.data.memory.cucumber.link === "https://shop.example/cucumber", "not a web address: not saved, editor stays");
+    sheet.querySelector('[data-act="close"]').click();
+    await wait(30);
+    await editLink("");
+    ok(!hass.data.memory.cucumber.link && !rowOf("Cucumber").querySelector(".lnk"), "link removed");
+
     // import from another to-do list of Home Assistant: open items added, done ones remembered, no doubles
     root.querySelector(".menu").click();
     await wait(30);

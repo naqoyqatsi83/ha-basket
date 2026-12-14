@@ -122,10 +122,11 @@ input.qn:focus { border-color: var(--b-accent); }
 .item .qty { color: var(--secondary-text-color, #6b6c75); font-size: 14px; white-space: nowrap; }
 .item.done .name { text-decoration: line-through; color: var(--secondary-text-color, #6b6c75); }
 .item .edit { opacity: .55; }
-.thumb { width: 34px; height: 34px; flex: none; border-radius: 8px; overflow: hidden; background: var(--b-soft);
+.thumb, .lnk { width: 34px; height: 34px; flex: none; border-radius: 8px; overflow: hidden; background: var(--b-soft);
   display: grid; place-items: center; padding: 0; }
 .thumb img, .picrow img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb svg { width: 18px; height: 18px; opacity: .6; }
+.thumb svg, .lnk svg { width: 18px; height: 18px; opacity: .6; }
+.lnk { color: inherit; text-decoration: none; }
 .picrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
 .picrow .pic { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--b-soft); flex: none; }
 .picrow label.btn { display: inline-flex; align-items: center; gap: 6px; background: var(--b-soft); cursor: pointer; }
@@ -200,11 +201,21 @@ const ICON = {
   camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   az: '<path d="M3 10l3-7 3 7M4.3 7h3.4M3 14h6l-6 7h6M17 4v16M13 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+  link: '<path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** A link as typed: "" (none), the web address (https:// added when no scheme is typed) or null (not a web
+ * address). The integration accepts only http and https, so a link can never run script. */
+export function webUrl(text) {
+  let url = String(text ?? "").trim();
+  if (!url) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+  return url.length <= 2000 && /^https?:\/\/[^\s/?#]+/i.test(url) && !/\s/.test(url) ? url : null;
+}
 
 /** The memory key of an item name: as the integration makes it. */
 export const memoryKey = (name) => String(name).trim().split(/\s+/).join(" ").toLowerCase();
@@ -315,6 +326,13 @@ export function applyOp(state, op) {
     case "basket/image/delete": {
       const entry = state.memory[memoryKey(op.name)];
       if (entry) delete entry.image;
+      break;
+    }
+    case "basket/link/set": {
+      const key = memoryKey(op.name);
+      let entry = state.memory[key];
+      if (!entry && op.url) entry = state.memory[key] = { name: op.name.trim(), quantity: "", count: 0, last_bought: null };
+      if (entry) { if (op.url) entry.link = op.url; else delete entry.link; }
       break;
     }
     case "basket/list/update": {
@@ -582,10 +600,10 @@ export class BasketView extends HTMLElement {
   _catName(cat) { return cat ? cat.name || this.t("cat." + cat.id) : this.t("other"); }
 
   /** Send a change: shown at once, confirmed (or dropped with a message) when the server answers.
-   * Item changes and the section order wait in the queue while there is no connection. */
+   * Item changes, links and the section order wait in the queue while there is no connection. */
   _send(op) {
     if (op.type.startsWith("basket/item/")) op.changed_at = op.changed_at || Date.now();
-    const queued = /^basket\/(item|category\/order|list\/order)/.test(op.type);
+    const queued = /^basket\/(item|link|category\/order|list\/order)/.test(op.type);
     if (!queued && this._offline) {
       this._toast(this.t("needs_connection"));
       return Promise.resolve();
@@ -1168,6 +1186,17 @@ export class BasketView extends HTMLElement {
     return res.blob();
   }
 
+  /** The link of an item name (memory), only if it is a web address. */
+  _link(state, item) {
+    const url = ((state.memory || {})[memoryKey(item.name)] || {}).link;
+    return url && webUrl(url) === url ? url : "";
+  }
+
+  _linkButton(state, item) {
+    const url = this._link(state, item);
+    return url ? `<a class="lnk" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(this.t("link_open"))}">${icon("link")}</a>` : "";
+  }
+
   _thumb(state, item) {
     const id = this._imageId(state, item);
     if (!id) return "";
@@ -1270,7 +1299,7 @@ export class BasketView extends HTMLElement {
     const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""}">
       <button class="tick" data-tick="${esc(i.id)}" aria-label="${esc(this.t(i.done ? "untick" : "tick"))}">${icon("check")}</button>
       <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span>${!i.done && this._age(i.added) ? `<span class="age" title="${esc(this._when(i.added))}">${esc(this._age(i.added))}</span>` : ""}</button>
-      ${this._thumb(state, i)}<button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
+      ${this._linkButton(state, i)}${this._thumb(state, i)}<button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
     const known = new Set(state.categories.map((c) => c.id));
@@ -1309,6 +1338,7 @@ export class BasketView extends HTMLElement {
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
         + this._cats(state, list).map(({ c, n }) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
+        + `<label class="field"><span>${t("link")}</span><input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(this._link(state, item))}" placeholder="https://" maxlength="2000"></label>`
         + this._sheetPicture(state, item, sh)
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
     } else if (sh.kind === "import" && list) {
@@ -1461,13 +1491,20 @@ export class BasketView extends HTMLElement {
       case "saveitem": {
         const item = state.items[list.id].find((i) => i.id === this._sheet.id);
         const name = String(this._val("name") || "").trim(), quantity = this._sheetQuantity();
+        const link = webUrl(this._val("link"));
+        if (link === null) { this._toast(this.t("link_bad")); return; }
         const category = this._sheet.category !== undefined ? this._sheet.category : item.category;
         const op = { type: "basket/item/update", list_id: list.id, item_id: item.id };
         if (name && name !== item.name) op.name = name;
         if (quantity !== (item.quantity || "")) op.quantity = quantity;
         if (category !== item.category) op.category = category;
         this._sheet = null;
-        if (Object.keys(op).length > 3) this._send(op); else this._render();
+        // The link belongs to the item name (as the picture), so a renamed item takes it to its new name.
+        const target = name || item.name, mem = state.memory[memoryKey(target)];
+        const linkOp = link !== ((mem && mem.link) || "") ? { type: "basket/link/set", name: target, url: link || null } : null;
+        if (Object.keys(op).length > 3) this._send(op);
+        if (linkOp) this._send(linkOp);
+        if (Object.keys(op).length <= 3 && !linkOp) this._render();
         return;
       }
       case "delitem": this._send({ type: "basket/item/delete", list_id: list.id, item_ids: [this._sheet.id] }); this._sheet = null; this._render(); return;

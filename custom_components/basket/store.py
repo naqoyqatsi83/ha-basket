@@ -299,14 +299,13 @@ class BasketStore:
             return entry.get("image")
         return None
 
-    @callback
-    def set_image(self, name: str, image_id: str | None) -> str | None:
-        """Put a picture on an item name (None removes it). Returns the old picture id."""
+    def _set_memory_field(self, name: str, field: str, value: str | None) -> str | None:
+        """Put a value on an item name's memory entry (None removes it). Returns the old value."""
         name = _clean_name(name)
         key = memory_key(name)
         entry = self.data["memory"].get(key)
         if entry is None:
-            if image_id is None:
+            if value is None:
                 return None
             entry = self.data["memory"][key] = {
                 "name": name,
@@ -314,13 +313,27 @@ class BasketStore:
                 "count": 0,
                 "last_bought": None,
             }
-        old = entry.get("image")
-        if image_id is None:
-            entry.pop("image", None)
+        old = entry.get(field)
+        if value is None:
+            entry.pop(field, None)
         else:
-            entry["image"] = image_id
-        self._notify("memory", key)
+            entry[field] = value
+        if old != value:
+            self._notify("memory", key)
         return old
+
+    @callback
+    def set_image(self, name: str, image_id: str | None) -> str | None:
+        """Put a picture on an item name (None removes it). Returns the old picture id."""
+        return self._set_memory_field(name, "image", image_id)
+
+    @callback
+    def set_link(self, name: str, url: str | None) -> None:
+        """Put a link (a web address, such as the product in an online shop) on an item name.
+
+        None or "" removes it.
+        """
+        self._set_memory_field(name, "link", (url or "").strip() or None)
 
     @property
     def images(self) -> set[str]:

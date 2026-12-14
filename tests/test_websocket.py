@@ -351,3 +351,30 @@ async def test_section_order_per_list(hass: HomeAssistant, entry, hass_ws_client
     assert "category_order" not in store.lists[1]
     msg = await _call(client, type="basket/category/order", order=None)
     assert msg["error"]["code"] == "invalid"
+
+
+async def test_link_set_and_remove(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    store = entry.runtime_data
+    client = await hass_ws_client(hass)
+    url = "https://shop.example/p/oat-milk?size=1l"
+
+    # A link on a name not yet remembered makes a memory entry for it.
+    await client.send_json_auto_id({"type": "basket/link/set", "name": " Oat  milk ", "url": url})
+    assert (await client.receive_json())["success"]
+    assert store.data["memory"]["oat milk"]["link"] == url
+    assert store.data["memory"]["oat milk"]["name"] == "Oat milk"
+
+    for bad in ("javascript:alert(1)", "shop.example/milk", "https://", "https://a b", "x" * 2001):
+        await client.send_json_auto_id({"type": "basket/link/set", "name": "Oat milk", "url": bad})
+        msg = await client.receive_json()
+        assert not msg["success"], bad
+    assert store.data["memory"]["oat milk"]["link"] == url
+
+    await client.send_json_auto_id({"type": "basket/link/set", "name": "oat milk", "url": ""})
+    assert (await client.receive_json())["success"]
+    assert "link" not in store.data["memory"]["oat milk"]
+
+    # Removing the link of an unknown name makes no entry.
+    await client.send_json_auto_id({"type": "basket/link/set", "name": "Tea", "url": None})
+    assert (await client.receive_json())["success"]
+    assert "tea" not in store.data["memory"]

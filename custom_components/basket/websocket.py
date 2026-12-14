@@ -12,13 +12,15 @@ basket/subscribe sends events:
   {"categories": [...]}                        categories or their order
   {"order": [list ids]}                        the order of the lists
   {"memory": {key: entry or null}}             one remembered item name (its
-                                               picture id in "image", see images.py)
+                                               picture id in "image", see images.py,
+                                               and a web address in "link")
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
+import re
 from typing import Any
 
 from homeassistant.components import websocket_api
@@ -54,6 +56,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_list_order,
         ws_forget,
         ws_image_delete,
+        ws_link_set,
         ws_import_sources,
         ws_import,
     ):
@@ -387,6 +390,30 @@ def ws_image_delete(
     """Remove the picture of an item name (pictures are added by HTTP, see images.py)."""
     image_id = _store(hass).set_image(msg["name"], None)
     hass.async_create_task(images.async_delete(hass, image_id))
+    connection.send_result(msg["id"])
+
+
+def _web_url(value: Any) -> str:
+    """A web address (http or https), or "" (no link)."""
+    url = vol.All(str, vol.Length(max=2000))(value).strip()
+    if url and not re.match(r"https?://[^\s/?#]+", url, re.IGNORECASE):
+        raise vol.Invalid("a link must start with http:// or https://")
+    if any(c.isspace() for c in url):
+        raise vol.Invalid("a link has no spaces")
+    return url
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "basket/link/set",
+        vol.Required("name"): _ITEM_NAME,
+        vol.Required("url"): vol.Any(None, _web_url),
+    }
+)
+@_handle_errors
+def ws_link_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: Msg) -> None:
+    """Put a link on an item name ("" or None removes it)."""
+    _store(hass).set_link(msg["name"], msg["url"])
     connection.send_result(msg["id"])
 
 
