@@ -143,5 +143,13 @@
     "other": "{n} już było na liście."
   },
   "own_order": "Własna kolejność dla {list} (inny sklep)",
-  "sections_note_own": "W kolejności, w jakiej chodzisz po sklepie tej listy. Nazwy i nowe działy są wspólne dla wszystkich list; dotknij nazwy, aby ją zmienić."
+  "sections_note_own": "W kolejności, w jakiej chodzisz po sklepie tej listy. Nazwy i nowe działy są wspólne dla wszystkich list; dotknij nazwy, aby ją zmienić.",
+  "ticked": "{name} jest w koszyku",
+  "undo": "Cofnij",
+  "deleted": "Usunięto: {name}",
+  "cleared": "Koszyk opróżniony ({n})",
+  "important": "Ważne",
+  "note": "Notatka",
+  "note_hint": "np. ten w niebieskim opakowaniu",
+  "screen_on": "Ekran włączony"
 }

@@ -19,7 +19,8 @@ from homeassistant.helpers.storage import Store
 
 from .const import SAVE_DELAY, STORAGE_KEY, STORAGE_VERSION, TOMBSTONE_DAYS
 
-ITEM_FIELDS = ("name", "quantity", "category", "done")
+ITEM_FIELDS = ("name", "quantity", "category", "done", "note", "important")
+RESTORE_SECONDS = 3600  # a deleted item can be brought back (undo) this long, until a restart
 SORTS = ("added", "name")  # order of open items within a section: as added, or A to Z
 
 # listener(kind, key): kind "list" (key: list id; the list may be gone),
@@ -77,11 +78,17 @@ class BasketStore:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self.data: dict[str, Any] = _empty()
         self._listeners: list[Listener] = []
+        # Deleted items, for undo: {list_id: {item_id: (deleted at ms, index, item)}}. Not saved.
+        self._trash: dict[str, dict[str, tuple[int, int, dict[str, Any]]]] = {}
 
     async def async_load(self) -> None:
         """Load the data from disk."""
         if (data := await self._store.async_load()) is not None:
             self.data = {**_empty(), **data}
+        for items in self.data["items"].values():
+            for item in items:  # items from before notes and important
+                item.setdefault("note", "")
+                item.setdefault("important", False)
 
     @callback
     def _notify(self, kind: str, key: str | None = None) -> None:
@@ -367,6 +374,8 @@ class BasketStore:
         changed_at: int | None = None,
         user_id: str | None = None,
         added_by: str | None = None,
+        note: str | None = None,
+        important: bool | None = None,
     ) -> dict[str, Any] | None:
         """Add an item to the end of a list.
 
@@ -387,6 +396,10 @@ class BasketStore:
                     fields["quantity"] = quantity
                 if category is not None:
                     fields["category"] = category
+                if note is not None:
+                    fields["note"] = note
+                if important is not None:
+                    fields["important"] = important
                 return self.update_item(list_id, item_id, fields, changed_at=ts, user_id=user_id)
         memory = self.data["memory"].get(memory_key(name), {})
         item = {
@@ -396,6 +409,8 @@ class BasketStore:
             "category": category if category is not None else memory.get("category"),
             "done": False,
             "done_at": None,
+            "note": (note or "").strip(),
+            "important": bool(important),
             "added": ts,
             "added_by": added_by,  # the name of the user who added it, if known
             "ts": dict.fromkeys(ITEM_FIELDS, ts),
@@ -465,7 +480,7 @@ class BasketStore:
         changed_at: int | None = None,
         user_id: str | None = None,
     ) -> dict[str, Any] | None:
-        """Change fields of an item (name, quantity, category, done).
+        """Change fields of an item (name, quantity, category, done, note, important).
 
         A field whose stored change is newer than changed_at stays. Returns
         the item, or None if it was deleted.
@@ -483,11 +498,11 @@ class BasketStore:
         for field, value in fields.items():
             if field == "name":
                 value = _clean_name(value)
-            elif field == "done":
+            elif field in ("done", "important"):
                 value = bool(value)
-            elif field == "quantity":
+            elif field in ("quantity", "note"):
                 value = "" if value is None else str(value).strip()
-            if ts < item["ts"].get(field, 0) or item[field] == value:
+            if ts < item["ts"].get(field, 0) or item.get(field) == value:
                 continue
             if field == "done":
                 self._set_done(item, value, ts)
@@ -511,15 +526,44 @@ class BasketStore:
         kept = [item for item in items if item["id"] not in ids]
         if len(kept) == len(items):
             return
+        ts = now_ms()
+        trash = self._trash.setdefault(list_id, {})
+        for gone in [i for i, (t, _, _) in trash.items() if t < ts - RESTORE_SECONDS * 1000]:
+            del trash[gone]
+        for index, item in enumerate(items):
+            if item["id"] in ids:
+                trash[item["id"]] = (ts, index, item)
         self.data["items"][list_id] = kept
         deleted = self.data["deleted"][list_id]
-        ts = now_ms()
         for item_id in ids:
             deleted[item_id] = ts
         limit = ts - TOMBSTONE_DAYS * 86_400_000
         for item_id in [i for i, t in deleted.items() if t < limit]:
             del deleted[item_id]
         self._changed(list_id)
+
+    @callback
+    def restore_items(
+        self, list_id: str, item_ids: list[str], *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Bring deleted items back to their place (undo). Returns the items brought back.
+
+        Only items deleted in the last hour since Home Assistant started can come back.
+        """
+        self.get_list(list_id, user_id)
+        trash = self._trash.get(list_id, {})
+        items = self.data["items"][list_id]
+        back = sorted(
+            (trash.pop(i) for i in dict.fromkeys(item_ids) if i in trash), key=lambda e: e[1]
+        )
+        if not back:
+            raise BasketError("not_found", "These items cannot be brought back")
+        for _, index, item in back:
+            if self._find(list_id, item["id"]) is None:
+                items.insert(min(index, len(items)), item)
+            self.data["deleted"][list_id].pop(item["id"], None)
+        self._changed(list_id)
+        return [item for _, _, item in back]
 
     @callback
     def move_item(

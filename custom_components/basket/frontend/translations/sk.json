@@ -136,5 +136,13 @@
     "other": "{n} už v zozname bolo."
   },
   "own_order": "Vlastné poradie pre {list} (iný obchod)",
-  "sections_note_own": "V poradí, v akom prechádzate obchodom tohto zoznamu. Názvy a nové sekcie sú spoločné pre všetky zoznamy; ťuknutím na názov ho premenujete."
+  "sections_note_own": "V poradí, v akom prechádzate obchodom tohto zoznamu. Názvy a nové sekcie sú spoločné pre všetky zoznamy; ťuknutím na názov ho premenujete.",
+  "ticked": "{name} je v košíku",
+  "undo": "Späť",
+  "deleted": "{name} zmazané",
+  "cleared": "Košík vyprázdnený ({n})",
+  "important": "Dôležité",
+  "note": "Poznámka",
+  "note_hint": "napr. to v modrom balení",
+  "screen_on": "Displej zapnutý"
 }

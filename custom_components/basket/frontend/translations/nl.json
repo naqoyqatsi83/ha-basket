@@ -129,5 +129,13 @@
     "other": "{n} stonden al op de lijst."
   },
   "own_order": "Eigen volgorde voor {list} (andere winkel)",
-  "sections_note_own": "In de volgorde waarin je door de winkel van deze lijst loopt. Namen en nieuwe afdelingen gelden voor alle lijsten; tik op een naam om die te wijzigen."
+  "sections_note_own": "In de volgorde waarin je door de winkel van deze lijst loopt. Namen en nieuwe afdelingen gelden voor alle lijsten; tik op een naam om die te wijzigen.",
+  "ticked": "{name} zit in het mandje",
+  "undo": "Ongedaan maken",
+  "deleted": "{name} verwijderd",
+  "cleared": "Mandje geleegd ({n})",
+  "important": "Belangrijk",
+  "note": "Notitie",
+  "note_hint": "bijv. die in de blauwe verpakking",
+  "screen_on": "Scherm aan"
 }

@@ -51,6 +51,8 @@ export function demoData() {
       item("Dish soap", "", "household", false, 12)],
     party: [item("Candles", "", null, false, 1), item("Balloons", "20", null, false, 1), item("Cake", "", "bakery", false, 1, "Sam")],
   };
+  Object.assign(items.groceries[6], { note: "free range" }); // a note
+  Object.assign(items.groceries[8], { important: true }); // an important item
   return { lists, items, categories: cats, memory };
 }
 
@@ -59,10 +61,11 @@ export const FIELDS = {
   "basket/category/add": ["category_id", "name"],
   "basket/category/delete": ["category_id"],
   "basket/category/order": ["list_id", "order"],
-  "basket/item/add": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
+  "basket/item/add": ["category", "changed_at", "done", "important", "item_id", "list_id", "name", "note", "quantity"],
   "basket/item/delete": ["changed_at", "item_ids", "list_id"],
   "basket/item/tick": ["changed_at", "done", "item_id", "list_id"],
-  "basket/item/update": ["category", "changed_at", "done", "item_id", "list_id", "name", "quantity"],
+  "basket/item/update": ["category", "changed_at", "done", "important", "item_id", "list_id", "name", "note", "quantity"],
+  "basket/item/restore": ["changed_at", "item_ids", "list_id"],
   "basket/list/create": ["name", "private"],
   "basket/list/delete": ["list_id"],
   "basket/list/order": ["order"],
@@ -184,7 +187,7 @@ export class FakeHass {
         const mem = d.memory[memoryKey(msg.name)] || {};
         const it = { id: msg.item_id || Math.random().toString(16).slice(2), name: msg.name.trim(),
           quantity: msg.quantity ?? mem.quantity ?? "", category: msg.category !== undefined ? msg.category : mem.category ?? null,
-          done: !!msg.done, done_at: msg.done ? Date.now() : null,
+          done: !!msg.done, done_at: msg.done ? Date.now() : null, note: (msg.note || "").trim(), important: !!msg.important,
           added: msg.changed_at || Date.now(), added_by: "Alex", changed: msg.changed_at || Date.now() };
         items.push(it);
         const key = this.remember(it);
@@ -195,7 +198,7 @@ export class FakeHass {
       case "basket/item/update":
       case "basket/item/tick": {
         const it = find();
-        for (const f of ["name", "quantity", "category"]) if (f in msg) it[f] = msg[f];
+        for (const f of ["name", "quantity", "category", "note", "important"]) if (f in msg) it[f] = msg[f];
         it.changed = msg.changed_at || Date.now();
         const done = msg.type === "basket/item/tick" ? msg.done !== false : msg.done;
         if (done !== undefined && done !== it.done) {
@@ -213,10 +216,24 @@ export class FakeHass {
         this.emit({ memory: { [key]: d.memory[key] } });
         return { item: it };
       }
-      case "basket/item/delete":
+      case "basket/item/delete": {
+        // Kept for an undo, as in the integration.
+        const trash = this.trash || (this.trash = new Map());
+        items.forEach((i, n) => { if (msg.item_ids.includes(i.id)) trash.set(i.id, { index: n, item: i }); });
         d.items[msg.list_id] = items.filter((i) => !msg.item_ids.includes(i.id));
         this.emitList(msg.list_id);
         return null;
+      }
+      case "basket/item/restore": {
+        const back = msg.item_ids.map((id) => this.trash && this.trash.get(id)).filter(Boolean).sort((a, b) => a.index - b.index);
+        if (!back.length) throw { code: "not_found", message: "These items cannot be brought back" };
+        for (const b of back) {
+          this.trash.delete(b.item.id);
+          if (!items.some((i) => i.id === b.item.id)) items.splice(Math.min(b.index, items.length), 0, b.item);
+        }
+        this.emitList(msg.list_id);
+        return { items: back.map((b) => b.item) };
+      }
       case "basket/list/create": {
         const lst = { id: "list" + Date.now(), name: msg.name, private: !!msg.private, mine: true, created: Date.now(), changed: Date.now() };
         d.lists.push(lst);

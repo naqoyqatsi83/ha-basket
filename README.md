@@ -36,6 +36,10 @@ Home Assistant.
 - **Live for everyone:** an item ticked off in the shop leaves the list on the other phones at once.
 - **Ticked items stay in the basket** until you empty it (Basket asks first), so a wrong tap is undone with one
   more tap. Adding an item that is in the basket puts it back on the list.
+- **Undo:** ticking, deleting an item and emptying the basket show a message with *Undo* for a few seconds.
+- **Notes and important items:** a note on an item (*the one in the blue pack*) shows under its name; an
+  important item has a red mark and comes first in its section. Both are set in the item editor; *Important* is
+  also a button while adding. Home Assistant's own to-do page does not show them (it shows the quantity).
 - **What is old and who added it:** items from past days show their age (*3 d*, *2 wk*), so leftovers stand
   out; the item editor says who added it and when.
 - **A to Z** if you like it: `...` > *A to Z* sorts the items within each section, per list.
@@ -144,6 +148,9 @@ Without a connection, a grey line on top says *Offline*, and how many changes wa
 of items wait on the phone, also when the app is closed, and go out in order when Home Assistant can be reached
 again. If someone changed the same item meanwhile, the newer change wins. Creating or deleting lists and
 sections needs a connection.
+
+While a list is open, the shop app keeps the phone's screen on, so it does not lock while you push the cart.
+`...` > *Screen on* turns that off on this phone.
 
 The app is called *Basket* and has the basket icon. If you get a second *Home Assistant* icon instead, Chrome
 installed Home Assistant itself (the page was the main address, not `/basket-app`); remove that one.

@@ -119,6 +119,10 @@ input.qn:focus { border-color: var(--b-accent); }
 .item.done .tick svg { opacity: 1; }
 .item .main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 12px 0; text-align: left; }
 .item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.item .nm { display: flex; flex-direction: column; min-width: 0; }
+.item .inote { font-size: 13px; color: var(--secondary-text-color, #6b6c75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .imp { flex: none; align-self: center; width: 20px; height: 20px; border-radius: 50%; background: #d9534f; color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; text-align: center; }
+.item.important .name { font-weight: 600; }
 .item .qty { color: var(--secondary-text-color, #6b6c75); font-size: 14px; white-space: nowrap; }
 .item.done .name { text-decoration: line-through; color: var(--secondary-text-color, #6b6c75); }
 .item .edit { opacity: .55; }
@@ -135,6 +139,8 @@ input.qn:focus { border-color: var(--b-accent); }
 .dpic .pic { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; }
 .dpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dpic .chip svg { width: 16px; height: 16px; }
+.dpic .ex { font-weight: 700; color: #d9534f; }
+.dpic .chip.on .ex { color: inherit; }
 .dlink { padding: 0 10px 10px; }
 .dlink input { width: 100%; height: 38px; border-radius: 10px; border: 1px solid var(--divider-color, #d6d6dd); padding: 0 12px; background: var(--b-field); outline: none; }
 .dlink input:focus { border-color: var(--b-accent); }
@@ -182,6 +188,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .check input { width: 20px; height: 20px; accent-color: var(--b-accent); }
 .note { font-size: 13px; color: var(--secondary-text-color, #6b6c75); margin: -4px 0 12px; }
 .toast { inset: auto 12px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); margin: 0 auto; max-width: 480px; border: 0; background: #323338; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+.toast:has(.undo) { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; }
+.toast span { flex: 1; min-width: 0; }
+.toast .undo { display: inline-flex; align-items: center; gap: 6px; color: #8fd9b0; font-weight: 600; padding: 8px 10px; border-radius: 8px; flex: none; }
+.toast .undo svg { width: 18px; height: 18px; }
 .state { padding: 24px 16px; color: var(--secondary-text-color, #6b6c75); text-align: center; }
 `;
 
@@ -204,6 +214,8 @@ const ICON = {
   camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   az: '<path d="M3 10l3-7 3 7M4.3 7h3.4M3 14h6l-6 7h6M17 4v16M13 16l4 4 4-4"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   link: '<path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -310,6 +322,7 @@ export function applyOp(state, op) {
       const mem = state.memory[memoryKey(op.name)] || {};
       items.push({ id: op.item_id, name: op.name, quantity: op.quantity ?? mem.quantity ?? "",
         category: op.category !== undefined ? op.category : mem.category ?? null,
+        note: op.note || "", important: !!op.important,
         done: !!op.done, done_at: op.done ? op.changed_at : null, pending: true });
       break;
     }
@@ -317,7 +330,7 @@ export function applyOp(state, op) {
     case "basket/item/tick": {
       const item = find();
       if (!item) break;
-      for (const f of ["name", "quantity", "category"]) if (f in op) item[f] = op[f];
+      for (const f of ["name", "quantity", "category", "note", "important"]) if (f in op) item[f] = op[f];
       const done = op.type === "basket/item/tick" ? op.done !== false : op.done;
       if (done !== undefined) { item.done = done; item.done_at = done ? op.changed_at : null; }
       item.pending = true;
@@ -325,6 +338,11 @@ export function applyOp(state, op) {
     }
     case "basket/item/delete":
       if (items) state.items[op.list_id] = items.filter((i) => !op.item_ids.includes(i.id));
+      break;
+    case "basket/item/restore": // undo of a delete: the items as they were (_items, kept only on the phone)
+      if (items) for (const { index, item } of op._items || []) {
+        if (!items.some((i) => i.id === item.id)) items.splice(Math.min(index, items.length), 0, { ...item, pending: true });
+      }
       break;
     case "basket/image/delete": {
       const entry = state.memory[memoryKey(op.name)];
@@ -436,6 +454,7 @@ export class BasketView extends HTMLElement {
     this._sheet = null; // {kind: "item"|"cats"|"list"|"new", ...}
     this._basketOpen = this._pref("basket-open") !== "0"; // open unless closed on this device
     this._snowOn = this._pref("snow") === "1";
+    this._awakeOn = this._pref("awake") !== "0"; // the shop app keeps the screen on unless turned off
     this._draft = null; // section and quantity of the item being typed
     this._draftLink = false; // true while the link field of the item being typed is open
     this._hi = -1; // highlighted suggestion
@@ -632,9 +651,9 @@ export class BasketView extends HTMLElement {
   }
 
   _transmit(op, queued) {
-    const { type, _sent, ...rest } = op;
+    const msg = Object.fromEntries(Object.entries(op).filter(([k]) => !k.startsWith("_"))); // _ keys stay here
     op._sent = true;
-    return Promise.resolve(this._backend.call({ type, ...rest }))
+    return Promise.resolve(this._backend.call(msg))
       .then(() => { if (queued) this._unqueue(op); })
       .catch((err) => {
         if (queued && err && err.offline) {
@@ -696,17 +715,28 @@ export class BasketView extends HTMLElement {
     } catch (e) { /* broken data: start empty */ }
   }
 
-  _toast(msg) {
+  /** A short message; with undo (a function) it has an Undo button and stays a little longer. */
+  _toast(msg, undo = null) {
     this._toastMsg = msg;
+    this._undo = undo;
     clearTimeout(this._toastTimer);
-    this._toastTimer = setTimeout(() => { this._toastMsg = null; this._render(); }, 4000);
+    this._toastTimer = setTimeout(() => { this._toastMsg = null; this._undo = null; this._render(); }, undo ? 6000 : 4000);
     this._render();
+  }
+
+  /** Delete items, with an Undo in the message (the integration keeps deleted items for an hour). */
+  _deleteItems(list, state, ids, msg) {
+    const items = state.items[list.id] || [];
+    const kept = items.map((item, index) => ({ index, item })).filter(({ item }) => ids.includes(item.id))
+      .map(({ index, item }) => { const { pending, ...rest } = item; return { index, item: rest }; });
+    this._send({ type: "basket/item/delete", list_id: list.id, item_ids: ids });
+    this._toast(msg, () => this._send({ type: "basket/item/restore", list_id: list.id, item_ids: ids, _items: kept }));
   }
 
   // --- actions ---
 
 /** A new draft for the add field: section and quantity, filled from the memory until the user picks them. */
-  _newDraft() { return { cat: null, catSet: false, num: 0, unit: "pcs", text: "", qtySet: false }; }
+  _newDraft() { return { cat: null, catSet: false, num: 0, unit: "pcs", text: "", qtySet: false, important: false }; }
 
   /** Follow the typed text: a quantity in it, or the item's memory. */
   _syncDraft() {
@@ -736,7 +766,7 @@ export class BasketView extends HTMLElement {
     const link = this._draftLink ? webUrl(this._linkInput.value) : "";
     if (link === null) { this._toast(this.t("link_bad")); this._linkInput.focus(); return; }
     const quantity = d.text || formatQty(d.num, d.unit);
-    this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet });
+    this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet }, d.important);
     if (link) this._send({ type: "basket/link/set", name, url: link });
     if (this._draftPic) this._sendPicture(this._draftPic.blob, name); // keeps the blob; shown under its own address
     const inLink = this.shadowRoot.activeElement === this._linkInput;
@@ -747,7 +777,7 @@ export class BasketView extends HTMLElement {
   }
 
   /** Add an item; one already on the list or in the basket is updated instead. */
-  _addItem(list, state, name, quantity, category, chosen = { quantity: true, cat: true }) {
+  _addItem(list, state, name, quantity, category, chosen = { quantity: true, cat: true }, important = false) {
     const items = state.items[list.id] || [];
     const same = (i) => memoryKey(i.name) === memoryKey(name);
     const found = items.find((i) => !i.done && same(i)) || items.find((i) => i.done && same(i));
@@ -755,6 +785,7 @@ export class BasketView extends HTMLElement {
       const op = { type: "basket/item/update", list_id: list.id, item_id: found.id };
       if (chosen.quantity && quantity !== (found.quantity || "")) op.quantity = quantity;
       if (chosen.cat && category !== found.category) op.category = category;
+      if (important && !found.important) op.important = true;
       if (found.done) op.done = false;
       else this._toast(this.t("already", { name: found.name }));
       if (Object.keys(op).length > 3) this._send(op);
@@ -762,6 +793,7 @@ export class BasketView extends HTMLElement {
     }
     const op = { type: "basket/item/add", list_id: list.id, item_id: newId(), name, category };
     if (quantity) op.quantity = quantity;
+    if (important) op.important = true;
     this._send(op);
   }
 
@@ -791,7 +823,10 @@ export class BasketView extends HTMLElement {
   }
 
   _tick(item, list) {
-    this._send({ type: "basket/item/tick", list_id: list.id, item_id: item.id, done: !item.done });
+    const done = !item.done;
+    this._send({ type: "basket/item/tick", list_id: list.id, item_id: item.id, done });
+    if (done) this._toast(this.t("ticked", { name: item.name }), () => this._send({ type: "basket/item/tick", list_id: list.id, item_id: item.id, done: false }));
+    else if (this._undo) { this._toastMsg = null; this._undo = null; } // the undo of an older tick would be confusing
   }
 
   // --- rendering ---
@@ -967,6 +1002,7 @@ export class BasketView extends HTMLElement {
       + `<div class="dpic">${this._draftPic
         ? `<span class="pic"><img src="${esc(this._draftPic.url)}" alt=""></span><button type="button" class="chip" data-act="draftpicdel">${icon("x")}${esc(this.t("picture_remove"))}</button>`
         : `<button type="button" class="chip" data-act="draftpic">${icon("camera")}${esc(this.t("picture_add"))}</button>`}`
+      + `<button type="button" class="chip ${d.important ? "on" : ""}" data-act="dimp" aria-pressed="${d.important}"><b class="ex">!</b>${esc(this.t("important"))}</button>`
       + (this._draftLink ? `<button type="button" class="chip" data-act="draftlinkdel">${icon("x")}${esc(this.t("link_remove"))}</button>`
         : `<button type="button" class="chip" data-act="draftlink">${icon("link")}${esc(this.t("link_add"))}</button>`) + `</div>`);
     if (!changed) return;
@@ -1050,7 +1086,8 @@ export class BasketView extends HTMLElement {
       if (focus && focus.k === k) { el.focus(); try { el.setSelectionRange(focus.start, focus.end); } catch (e) { /* not a text field */ } }
     });
     const toast = root.querySelector(".toast");
-    toast.textContent = this._toastMsg || "";
+    setHtml(toast, this._toastMsg ? `<span>${esc(this._toastMsg)}</span>`
+      + (this._undo ? `<button class="undo" data-act="undo">${icon("undo")}${esc(this.t("undo"))}</button>` : "") : "");
     try { if (this._toastMsg) toast.showPopover(); else toast.hidePopover(); } catch (e) { toast.hidden = !this._toastMsg; }
   }
 
@@ -1100,6 +1137,25 @@ export class BasketView extends HTMLElement {
   /** Settings of this device (localStorage), such as the basket open or snow. */
   _pref(key) {
     try { return localStorage.getItem(`basket:${key}`); } catch (e) { return null; }
+  }
+
+  /** The shop app keeps the screen on (a dashboard does not: keepAwakeOption). The phone drops the lock when
+   * the app is hidden; the app asks again when it is visible. */
+  get keepAwakeOption() { return false; }
+
+  _keepAwake() {
+    const want = this.keepAwakeOption && this._awakeOn && this.isConnected && document.visibilityState === "visible"
+      && !!(navigator.wakeLock && navigator.wakeLock.request);
+    if (want && !this._wakeLock && !this._wakeAsking) {
+      this._wakeAsking = true;
+      navigator.wakeLock.request("screen")
+        .then((lock) => { this._wakeLock = lock; lock.addEventListener("release", () => { if (this._wakeLock === lock) this._wakeLock = null; }); })
+        .catch(() => { /* not allowed now (battery saver); asked again when the app is shown */ })
+        .finally(() => { this._wakeAsking = false; });
+    } else if (!want && this._wakeLock) {
+      this._wakeLock.release().catch(() => {});
+      this._wakeLock = null;
+    }
   }
 
   _setPref(key, value) {
@@ -1315,9 +1371,9 @@ export class BasketView extends HTMLElement {
   _renderList(state, list) {
     const items = state.items[list.id] || [];
     const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
-    const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""}">
+    const row = (i) => `<div class="item ${i.done ? "done" : ""} ${i.pending ? "pending" : ""} ${i.important && !i.done ? "important" : ""}">
       <button class="tick" data-tick="${esc(i.id)}" aria-label="${esc(this.t(i.done ? "untick" : "tick"))}">${icon("check")}</button>
-      <button class="main" data-tick="${esc(i.id)}"><span class="name">${esc(i.name)}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span>${!i.done && this._age(i.added) ? `<span class="age" title="${esc(this._when(i.added))}">${esc(this._age(i.added))}</span>` : ""}</button>
+      <button class="main" data-tick="${esc(i.id)}">${i.important ? `<span class="imp" title="${esc(this.t("important"))}">!</span>` : ""}<span class="nm"><span class="name">${esc(i.name)}</span>${i.note ? `<span class="inote">${esc(i.note)}</span>` : ""}</span><span class="qty">${esc(this._qtyLabel(i.quantity))}</span>${!i.done && this._age(i.added) ? `<span class="age" title="${esc(this._when(i.added))}">${esc(this._age(i.added))}</span>` : ""}</button>
       ${this._linkButton(state, i)}${this._thumb(state, i)}<button class="icon edit" data-edit="${esc(i.id)}" title="${esc(this.t("edit"))}">${icon("pen")}</button></div>`;
     let html = "";
     if (!open.length) html += `<div class="empty">${esc(this.t(done.length ? "all_done" : "empty"))}</div>`;
@@ -1330,6 +1386,7 @@ export class BasketView extends HTMLElement {
     groups.push({ c: null, n: -1, items: open.filter((i) => !i.category || !known.has(i.category)) });
     for (const g of groups) {
       if (!g.items.length) continue;
+      g.items.sort((a, b) => !!b.important - !!a.important); // important ones first in their section (stable)
       html += `<div class="sec"><i style="background:${g.c ? hue(g.n) : "var(--b-ring)"}"></i>${esc(this._catName(g.c))}<span class="n">${g.items.length}</span></div>`
         + g.items.map(row).join("");
     }
@@ -1357,6 +1414,8 @@ export class BasketView extends HTMLElement {
         + `<div class="field"><span>${t("section")}</span></div><div class="chips">`
         + this._cats(state, list).map(({ c, n }) => `<button class="chip ${c.id === cat ? "on" : ""}" data-pick="${esc(c.id)}"><i style="background:${hue(n)}"></i>${esc(this._catName(c))}</button>`).join("")
         + `<button class="chip ${!cat ? "on" : ""}" data-pick="">${t("other")}</button></div>`
+        + `<label class="field"><span>${t("note")}</span><input name="note" value="${esc(item.note || "")}" maxlength="500" placeholder="${t("note_hint")}"></label>`
+        + `<label class="check"><input type="checkbox" name="important" ${item.important ? "checked" : ""}>${t("important")}</label>`
         + `<label class="field"><span>${t("link")}</span><input name="link" type="url" inputmode="url" autocomplete="off" value="${esc(this._link(state, item))}" placeholder="https://" maxlength="2000"></label>`
         + this._sheetPicture(state, item, sh)
         + `<div class="row"><button class="btn warn" data-act="delitem">${t("delete")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="saveitem">${t("save")}</button></div>`;
@@ -1400,6 +1459,7 @@ export class BasketView extends HTMLElement {
         + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
         + `<button class="chip" data-act="import">${icon("import")}${t("import")}</button>`
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
+        + (this.keepAwakeOption && navigator.wakeLock ? `<button class="chip ${this._awakeOn ? "on" : ""}" data-act="awake" aria-pressed="${this._awakeOn}">${icon("sun")}${t("screen_on")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
     } else if (sh.kind === "clear") {
@@ -1488,7 +1548,8 @@ export class BasketView extends HTMLElement {
       case "clear": this._sheet = { kind: "clear" }; this._render(); return;
       case "clearyes": {
         this._sheet = null;
-        if (list) this._send({ type: "basket/item/delete", list_id: list.id, item_ids: state.items[list.id].filter((i) => i.done).map((i) => i.id) });
+        const ids = list ? state.items[list.id].filter((i) => i.done).map((i) => i.id) : [];
+        if (ids.length) this._deleteItems(list, state, ids, this.t("cleared", { n: ids.length }));
         else this._render();
         return;
       }
@@ -1510,6 +1571,7 @@ export class BasketView extends HTMLElement {
         if (item) this._send({ type: "basket/image/delete", name: item.name });
         return;
       }
+      case "awake": this._awakeOn = !this._awakeOn; this._setPref("awake", this._awakeOn ? "1" : "0"); this._keepAwake(); this._render(); return;
       case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
@@ -1525,6 +1587,9 @@ export class BasketView extends HTMLElement {
         if (name && name !== item.name) op.name = name;
         if (quantity !== (item.quantity || "")) op.quantity = quantity;
         if (category !== item.category) op.category = category;
+        const note = String(this._val("note") || "").trim(), important = !!this._val("important");
+        if (note !== (item.note || "")) op.note = note;
+        if (important !== !!item.important) op.important = important;
         this._sheet = null;
         // The link belongs to the item name (as the picture), so a renamed item takes it to its new name.
         const target = name || item.name, mem = state.memory[memoryKey(target)];
@@ -1534,7 +1599,19 @@ export class BasketView extends HTMLElement {
         if (Object.keys(op).length <= 3 && !linkOp) this._render();
         return;
       }
-      case "delitem": this._send({ type: "basket/item/delete", list_id: list.id, item_ids: [this._sheet.id] }); this._sheet = null; this._render(); return;
+      case "delitem": {
+        const item = state.items[list.id].find((i) => i.id === this._sheet.id);
+        this._sheet = null;
+        if (item) this._deleteItems(list, state, [item.id], this.t("deleted", { name: item.name }));
+        this._render(); return;
+      }
+      case "undo": {
+        const undo = this._undo;
+        this._toastMsg = null; this._undo = null; clearTimeout(this._toastTimer);
+        if (undo) undo(); else this._render();
+        return;
+      }
+      case "dimp": { const d = this._syncDraft(); d.important = !d.important; this._renderSuggestions(); return; }
       case "savelist": {
         const op = { type: "basket/list/update", list_id: list.id };
         const name = String(this._val("lname") || "").trim();

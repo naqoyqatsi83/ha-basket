@@ -129,5 +129,13 @@
     "other": "{n} standen schon auf der Liste."
   },
   "own_order": "Eigene Reihenfolge für {list} (anderer Laden)",
-  "sections_note_own": "In der Reihenfolge, in der du durch den Laden dieser Liste gehst. Namen und neue Bereiche gelten für alle Listen; tippe auf einen Namen, um ihn umzubenennen."
+  "sections_note_own": "In der Reihenfolge, in der du durch den Laden dieser Liste gehst. Namen und neue Bereiche gelten für alle Listen; tippe auf einen Namen, um ihn umzubenennen.",
+  "ticked": "{name} ist im Korb",
+  "undo": "Rückgängig",
+  "deleted": "{name} gelöscht",
+  "cleared": "Korb geleert ({n})",
+  "important": "Wichtig",
+  "note": "Notiz",
+  "note_hint": "z. B. das in der blauen Packung",
+  "screen_on": "Bildschirm an"
 }

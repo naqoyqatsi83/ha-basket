@@ -378,3 +378,68 @@ async def test_link_set_and_remove(hass: HomeAssistant, entry, hass_ws_client) -
     await client.send_json_auto_id({"type": "basket/link/set", "name": "Tea", "url": None})
     assert (await client.receive_json())["success"]
     assert "tea" not in store.data["memory"]
+
+
+async def test_note_and_important(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    store = entry.runtime_data
+    client = await hass_ws_client(hass)
+    list_id = store.lists[0]["id"]
+    msg = await _call(
+        client,
+        type="basket/item/add",
+        list_id=list_id,
+        name="Bread",
+        note=" the dark one ",
+        important=True,
+    )
+    item = msg["result"]["item"]
+    assert (item["note"], item["important"]) == ("the dark one", True)
+    msg = await _call(client, type="basket/item/add", list_id=list_id, name="Salt")
+    assert (msg["result"]["item"]["note"], msg["result"]["item"]["important"]) == ("", False)
+
+    # An older change of a field is ignored, as for the other fields.
+    msg = await _call(
+        client,
+        type="basket/item/update",
+        list_id=list_id,
+        item_id=item["id"],
+        note="",
+        important=False,
+    )
+    assert (msg["result"]["item"]["note"], msg["result"]["item"]["important"]) == ("", False)
+    msg = await _call(
+        client,
+        type="basket/item/update",
+        list_id=list_id,
+        item_id=item["id"],
+        note="old",
+        changed_at=1,
+    )
+    assert msg["result"]["item"]["note"] == ""
+    msg = await _call(
+        client, type="basket/item/update", list_id=list_id, item_id=item["id"], note="x" * 501
+    )
+    assert not msg["success"]
+
+
+async def test_restore_after_delete(hass: HomeAssistant, entry, hass_ws_client) -> None:
+    store = entry.runtime_data
+    client = await hass_ws_client(hass)
+    list_id = store.lists[0]["id"]
+    ids = []
+    for name in ("Milk", "Eggs", "Flour"):
+        msg = await _call(client, type="basket/item/add", list_id=list_id, name=name)
+        ids.append(msg["result"]["item"]["id"])
+    await _call(client, type="basket/item/delete", list_id=list_id, item_ids=ids[:2])
+    assert [i["name"] for i in store.items(list_id)] == ["Flour"]
+
+    msg = await _call(client, type="basket/item/restore", list_id=list_id, item_ids=ids[:2])
+    assert [i["name"] for i in msg["result"]["items"]] == ["Milk", "Eggs"]
+    assert [i["name"] for i in store.items(list_id)] == ["Milk", "Eggs", "Flour"]
+    assert ids[0] not in store.data["deleted"][list_id]
+    # Back for good: a change of the restored item works again.
+    msg = await _call(client, type="basket/item/tick", list_id=list_id, item_id=ids[0])
+    assert msg["result"]["item"]["done"] is True
+
+    msg = await _call(client, type="basket/item/restore", list_id=list_id, item_ids=ids[:1])
+    assert msg["error"]["code"] == "not_found"
