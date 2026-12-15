@@ -5,9 +5,7 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
-## [0.2.1rc1] - 2026-12-15
-
-A release candidate, to test from HACS (beta versions).
+## [0.2.1] - 2026-12-15
 
 ### Fixed
 
@@ -124,7 +122,7 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.1rc1...HEAD
-[0.2.1rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...v0.2.1rc1
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/naqoyqatsi83/ha-basket/releases/tag/v0.1.0
