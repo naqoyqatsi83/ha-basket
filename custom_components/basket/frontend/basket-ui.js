@@ -94,7 +94,6 @@ canvas.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-e
 .step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color, #d6d6dd); display: grid; place-items: center; flex: none; }
 .step svg { width: 18px; height: 18px; }
 .qn { min-width: 52px; text-align: center; font-weight: 600; font-size: 16px; }
-.qn.none { color: var(--secondary-text-color, #6b6c75); font-weight: 400; }
 input.qn { width: 76px; height: 38px; border-radius: 10px; border: 1px solid var(--divider-color, #d6d6dd); background: var(--b-field); outline: none; }
 input.qn:focus { border-color: var(--b-accent); }
 .units { display: flex; margin-left: auto; border: 1px solid var(--divider-color, #d6d6dd); border-radius: 18px; overflow: hidden; }
@@ -737,7 +736,7 @@ export class BasketView extends HTMLElement {
   // --- actions ---
 
 /** A new draft for the add field: section and quantity, filled from the memory until the user picks them. */
-  _newDraft() { return { cat: null, catSet: false, num: 0, unit: "pcs", text: "", qtySet: false, important: false }; }
+  _newDraft() { return { cat: null, catSet: false, num: 0, unit: "pcs", text: "", typed: null, qtySet: false, important: false }; }
 
   /** Follow the typed text: a quantity in it, or the item's memory. */
   _syncDraft() {
@@ -772,7 +771,7 @@ export class BasketView extends HTMLElement {
     this._addItem(list, state, name, quantity, d.cat, { quantity: d.qtySet || !!parseEntry(this._input.value).quantity, cat: d.catSet }, d.important, note);
     if (link) this._send({ type: "basket/link/set", name, url: link });
     if (this._draftPic) this._sendPicture(this._draftPic.blob, name); // keeps the blob; shown under its own address
-    const inField = Object.values(field).includes(this.shadowRoot.activeElement);
+    const inField = Object.values(field).includes(this.shadowRoot.activeElement) || this._inDraft();
     this._dropDraftExtras();
     this._input.value = "";
     this._draft = null;
@@ -816,11 +815,10 @@ export class BasketView extends HTMLElement {
   }
 
   /** The - amount + and unit buttons (scope "add": the composer, "sheet": the item editor). */
-  _qtyRow(scope, num, unit, text) {
-    const shown = text || (num ? this._qtyLabel(formatQty(num, unit)).split(" ")[0] : "");
-    const amount = scope === "sheet"
-      ? `<input class="qn" name="qnum" inputmode="decimal" maxlength="50" value="${esc(shown)}" placeholder="-">`
-      : `<span class="qn ${shown ? "" : "none"}">${esc(shown || "-")}</span>`;
+  _qtyRow(scope, num, unit, text, typed = null) {
+    // typed: the text in the composer's field while it is being edited, kept as it is ("1," stays "1,").
+    const shown = typed ?? (text || (num ? this._qtyLabel(formatQty(num, unit)).split(" ")[0] : ""));
+    const amount = `<input class="qn" name="${scope === "sheet" ? "qnum" : "dqty"}" inputmode="decimal" maxlength="50" value="${esc(shown)}" placeholder="-">`;
     return `<div class="qrow" data-scope="${scope}">
       <button type="button" class="step" data-qstep="-1" title="${esc(this.t("less"))}">${icon("minus")}</button>${amount}
       <button type="button" class="step" data-qstep="1" title="${esc(this.t("more"))}">${icon("plus")}</button>
@@ -882,6 +880,15 @@ export class BasketView extends HTMLElement {
     for (const sel of [".sugg", ".composer"]) {
       root.querySelector(sel).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
     }
+    // The amount in the composer can be typed too (#7).
+    const composer = root.querySelector(".composer");
+    composer.addEventListener("input", (e) => { if (e.target.name === "dqty") this._typeQty(e.target.value); });
+    composer.addEventListener("keydown", (e) => {
+      if (e.target.name !== "dqty") return;
+      if (e.key === "Enter") { e.preventDefault(); root.querySelector(".add").requestSubmit(); }
+      else if (e.key === "Escape") input.focus();
+    });
+    composer.addEventListener("focusout", (e) => { if (e.target.name === "dqty") this._leaveDraft(); });
     input.addEventListener("focus", () => { this._focused = true; this._renderSuggestions(); });
     // Leaving the field hides the composer, and the page below moves up. While a mouse button is down that
     // waits until it is released and the click is handled, or the click would land elsewhere and be lost (#6).
@@ -891,21 +898,7 @@ export class BasketView extends HTMLElement {
       window.addEventListener("pointerup", this._pointerUp, true);
       window.addEventListener("pointercancel", this._pointerUp, true);
     }
-    input.addEventListener("blur", () => {
-      const hide = () => {
-        if (this.shadowRoot.activeElement === input) return; // back in the field
-        this._focused = false;
-        this._renderSuggestions();
-      };
-      if (!this._pointerDown) { setTimeout(hide, 200); return; }
-      const later = () => {
-        window.removeEventListener("pointerup", later, true);
-        window.removeEventListener("pointercancel", later, true);
-        setTimeout(hide); // after the click event
-      };
-      window.addEventListener("pointerup", later, true);
-      window.addEventListener("pointercancel", later, true);
-    });
+    input.addEventListener("blur", () => this._leaveDraft());
     input.addEventListener("keydown", (e) => {
       const n = this._suggestions().length;
       if (e.key === "ArrowDown" && n) { this._hi = (this._hi + 1) % n; this._renderSuggestions(); e.preventDefault(); }
@@ -1005,9 +998,12 @@ export class BasketView extends HTMLElement {
     const d = this._syncDraft();
     const chip = (id, label, n) => `<button type="button" class="chip ${(id || null) === d.cat ? "on" : ""}" data-dcat="${esc(id)}">${n >= 0 ? `<i style="background:${hue(n)}"></i>` : ""}${esc(label)}</button>`;
     const left = box.querySelector(".catrow") ? box.querySelector(".catrow").scrollLeft : 0;
+    // A redraw replaces the amount field: keep the focus and the caret in it.
+    const amount = this.shadowRoot.activeElement, inAmount = !!amount && amount.name === "dqty";
+    const caret = inAmount ? [amount.selectionStart, amount.selectionEnd] : null;
     // "Other" first: it is what a new item gets unless a section is picked.
     const changed = setHtml(box, `<div class="catrow">${chip("", this.t("other"), -1)}${this._cats(state, this._currentList(state)).map(({ c, n }) => chip(c.id, this._catName(c), n)).join("")}</div>`
-      + this._qtyRow("add", d.num, d.unit, d.text)
+      + this._qtyRow("add", d.num, d.unit, d.text, d.typed)
       + `<div class="dpic">${this._draftPic
         ? `<span class="pic"><img src="${esc(this._draftPic.url)}" alt=""></span><button type="button" class="chip" data-act="draftpicdel">${icon("x")}${esc(this.t("picture_remove"))}</button>`
         : `<button type="button" class="chip" data-act="draftpic">${icon("camera")}${esc(this.t("picture_add"))}</button>`}`
@@ -1016,6 +1012,11 @@ export class BasketView extends HTMLElement {
         ? `<button type="button" class="chip" data-dfield="${f}" data-open="1">${icon("x")}${esc(this.t(f + "_remove"))}</button>`
         : `<button type="button" class="chip" data-dfield="${f}">${icon(f)}${esc(this.t(f + "_add"))}</button>`).join("") + `</div>`);
     if (!changed) return;
+    if (inAmount) {
+      const el = box.querySelector('[name="dqty"]');
+      el.focus();
+      try { el.setSelectionRange(...caret); } catch (x) { /* ignore */ }
+    }
     const row = box.querySelector(".catrow"), on = row.querySelector(".chip.on");
     // Keep the row where the user left it; bring a section from the memory into view.
     row.scrollLeft = left;
@@ -1653,11 +1654,53 @@ export class BasketView extends HTMLElement {
     if (el.classList.contains("menu") && list) { this._sheet = { kind: "list" }; this._render(); }
   }
 
+  /** The amount typed in the composer: a number for the chosen unit, "500 g", or any text such as "6x 1.5 l". */
+  _typeQty(raw) {
+    const q = this._syncDraft();
+    q.typed = raw;
+    q.qtySet = true;
+    const t = raw.trim(), n = Number(t.replace(",", "."));
+    if (!t) Object.assign(q, { num: 0, text: "" });
+    else if (Number.isFinite(n)) Object.assign(q, { num: Math.max(0, n), text: "" });
+    else {
+      const p = parseQty(t);
+      Object.assign(q, p ? { num: p.num, unit: p.unit, text: "" } : { text: t });
+    }
+    const typed = parseEntry(this._input.value);
+    if (typed.quantity) this._input.value = typed.name;
+    this._renderSuggestions();
+  }
+
+  /** The focus is in the item being typed: the add field or the composer's amount. */
+  _inDraft() {
+    const el = this.shadowRoot.activeElement;
+    return el === this._input || (!!el && el.name === "dqty");
+  }
+
+  /** The focus left the add field or the amount: hide the composer unless it went to the other one. */
+  _leaveDraft() {
+    const hide = () => {
+      if (this._inDraft()) return; // back in the field, in the amount, or the amount was redrawn
+      if (this._draft) this._draft.typed = null; // show the amount as it is kept
+      this._focused = false;
+      this._renderSuggestions();
+    };
+    if (!this._pointerDown) { setTimeout(hide, 200); return; }
+    const later = () => {
+      window.removeEventListener("pointerup", later, true);
+      window.removeEventListener("pointercancel", later, true);
+      setTimeout(hide); // after the click event
+    };
+    window.addEventListener("pointerup", later, true);
+    window.addEventListener("pointercancel", later, true);
+  }
+
   /** - / + and the unit buttons, in the composer or in the item editor. */
   _qtyClick(el, d) {
     const scope = el.closest(".qrow").dataset.scope;
     if (scope === "add") {
       const q = this._syncDraft();
+      q.typed = null;
       if (q.text) Object.assign(q, { text: "", num: 0 });
       if (d.unit) { q.num = convertQty(q.num, q.unit, d.unit); q.unit = d.unit; }
       else q.num = stepQty(q.num, q.unit, +d.qstep);

@@ -93,7 +93,7 @@ async function run() {
   ok(composer.hidden, "and closes after the click");
   type("Mozzarella 3");
   ok(!composer.hidden && composer.querySelector(".chip.on").textContent === "Dairy and eggs", "composer: section from the memory");
-  ok(composer.querySelector(".qn").textContent === "3" && composer.querySelector(".unit.on").textContent === "pcs", "composer: quantity from the text");
+  ok(composer.querySelector(".qn").value === "3" && composer.querySelector(".unit.on").textContent === "pcs", "composer: quantity from the text");
   root.querySelector(".add").requestSubmit();
   ok(rows().indexOf("Mozzarella") === 6 && rows()[5] === "Yogurt" && root.querySelector(".item.pending"), "new item shown at once in its remembered section");
   await wait(120);
@@ -121,24 +121,56 @@ async function run() {
 
   // an unknown item: "Other" until a section is picked; quantity with the buttons
   type("Lightbulbs");
-  ok(composer.querySelector(".chip.on").textContent === "Other" && composer.querySelector(".qn").textContent === "-", "new item: other, no quantity");
+  ok(composer.querySelector(".chip.on").textContent === "Other" && composer.querySelector(".qn").value === "", "new item: other, no quantity");
   composer.querySelector('[data-dcat="household"]').click();
   composer.querySelector('[data-qstep="1"]').click();
   composer.querySelector('[data-qstep="1"]').click();
-  ok(composer.querySelector(".qn").textContent === "2" && composer.querySelector(".chip.on").textContent === "Household", "picked section, 2 pieces");
+  ok(composer.querySelector(".qn").value === "2" && composer.querySelector(".chip.on").textContent === "Household", "picked section, 2 pieces");
   composer.querySelector('[data-unit="g"]').click();
-  ok(composer.querySelector(".qn").textContent === "100" && composer.querySelector(".unit.on").textContent === "g", "unit switch: 100 g");
+  ok(composer.querySelector(".qn").value === "100" && composer.querySelector(".unit.on").textContent === "g", "unit switch: 100 g");
   root.querySelector(".add").requestSubmit();
   await wait(100);
   const bulbs = hass.data.items.groceries.find((i) => i.name === "Lightbulbs");
   ok(bulbs && bulbs.category === "household" && bulbs.quantity === "100 g", "added with picked section and quantity");
+
+  // the amount can be typed too; the composer stays while it has the focus
+  type("Flour");
+  let qf = composer.querySelector(".qn");
+  qf.focus();
+  input.dispatchEvent(new Event("blur"));
+  qf.value = "1,5";
+  qf.dispatchEvent(new Event("input", { bubbles: true }));
+  composer.querySelector('[data-unit="kg"]').click();
+  await wait(300);
+  qf = composer.querySelector(".qn");
+  ok(!composer.hidden && qf.value === "1.5" && composer.querySelector(".unit.on").textContent === "kg", "typed amount kept, composer open");
+  qf.value = "1,25";
+  qf.dispatchEvent(new Event("input", { bubbles: true }));
+  qf = composer.querySelector(".qn"); // redrawn
+  ok(qf.value === "1,25" && root.activeElement === qf, "typed text kept as typed, focus stays in the amount");
+  qf.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await wait(100);
+  const flour = hass.data.items.groceries.find((i) => i.name === "Flour");
+  ok(flour && flour.quantity === "1.25 kg", "added with the typed amount (Enter in the amount)");
+  type("Ham");
+  qf = composer.querySelector(".qn");
+  qf.value = "200 g";
+  qf.dispatchEvent(new Event("input", { bubbles: true }));
+  ok(composer.querySelector(".unit.on").textContent === "g", "typed unit picks the unit");
+  qf = composer.querySelector(".qn");
+  qf.value = "2 packs";
+  qf.dispatchEvent(new Event("input", { bubbles: true }));
+  ok(!composer.querySelector(".unit.on"), "free text: no unit");
+  root.querySelector(".add").requestSubmit();
+  await wait(100);
+  ok(hass.data.items.groceries.find((i) => i.name === "Ham")?.quantity === "2 packs", "added with free text amount");
 
   // a suggestion fills the composer instead of adding
   type("mine");
   const sg = root.querySelector('.sugg [data-sugg="0"]');
   ok(sg && sg.textContent.includes("Mineral water"), "suggestion shown inline");
   sg.click();
-  ok(input.value === "Mineral water" && composer.querySelector(".chip.on").textContent === "Drinks" && composer.querySelector(".qn").textContent === "6x 1.5 l", "suggestion fills field, section and quantity");
+  ok(input.value === "Mineral water" && composer.querySelector(".chip.on").textContent === "Drinks" && composer.querySelector(".qn").value === "6x 1.5 l", "suggestion fills field, section and quantity");
   ok(!hass.data.items.groceries.some((i) => i.name === "Mineral water"), "not added before +");
   ok(root.querySelector(".sugg").hidden, "picked name is no suggestion of itself");
   type("");
