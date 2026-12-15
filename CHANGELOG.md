@@ -5,6 +5,12 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+### Changed
+
+- The amount, when adding an item and in the item editor, takes a number only (digits and one decimal comma or
+  dot); the unit comes from its buttons. Older items keep a free text amount (such as "6x 1.5 l") until it is
+  changed (#8).
+
 ## [0.2.1] - 2026-12-15
 
 ### Fixed

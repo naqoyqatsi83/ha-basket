@@ -154,16 +154,17 @@ async function run() {
   ok(flour && flour.quantity === "1.25 kg", "added with the typed amount (Enter in the amount)");
   type("Ham");
   qf = composer.querySelector(".qn");
-  qf.value = "200 g";
-  qf.dispatchEvent(new Event("input", { bubbles: true }));
-  ok(composer.querySelector(".unit.on").textContent === "g", "typed unit picks the unit");
-  qf = composer.querySelector(".qn");
   qf.value = "2 packs";
   qf.dispatchEvent(new Event("input", { bubbles: true }));
-  ok(!composer.querySelector(".unit.on"), "free text: no unit");
+  qf = composer.querySelector(".qn");
+  ok(qf.value === "2" && composer.querySelector(".unit.on").textContent === "pcs", "amount: letters dropped");
+  qf.value = "x1,2.5";
+  qf.dispatchEvent(new Event("input", { bubbles: true }));
+  qf = composer.querySelector(".qn");
+  ok(qf.value === "1,25", "amount: one decimal mark");
   root.querySelector(".add").requestSubmit();
   await wait(100);
-  ok(hass.data.items.groceries.find((i) => i.name === "Ham")?.quantity === "2 packs", "added with free text amount");
+  ok(hass.data.items.groceries.find((i) => i.name === "Ham")?.quantity === "1.25 pcs", "added with the number");
 
   // a suggestion fills the composer instead of adding
   type("mine");
@@ -271,6 +272,14 @@ async function run() {
   await wait(100);
   const rolls = hass.data.items.groceries.find((i) => i.name === "Rolls");
   ok(rolls.quantity === "7 pcs" && rolls.category === "pantry", "editor: saved as 7 pcs in the picked section");
+  root.querySelector(`[data-edit="${rolls.id}"]`).click();
+  const qe = root.querySelector('dialog.sheet [name="qnum"]');
+  qe.value = "8 rolls";
+  qe.dispatchEvent(new Event("input", { bubbles: true }));
+  ok(qe.value === "8", "editor: amount is a number only");
+  root.querySelector('[data-act="saveitem"]').click();
+  await wait(100);
+  ok(hass.data.items.groceries.find((i) => i.name === "Rolls").quantity === "8 pcs", "editor: saved as 8 pcs");
 
   // an error: the change is undone and a message shown
   card._send({ type: "basket/item/tick", list_id: "groceries", item_id: "gone" });
