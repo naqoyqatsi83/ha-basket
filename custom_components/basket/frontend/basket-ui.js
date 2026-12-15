@@ -272,6 +272,12 @@ export function parseQty(text) {
   return { num: round(num), unit };
 }
 
+/** What a typed amount may hold: digits and one decimal mark ("1,5" or "1.5"); anything else is dropped. */
+export function amountText(text) {
+  const t = String(text ?? "").replace(/[^0-9.,]/g, ""), i = t.search(/[.,]/);
+  return i < 0 ? t : t.slice(0, i + 1) + t.slice(i + 1).replace(/[.,]/g, "");
+}
+
 /** The stored text of a quantity: "2 pcs", "0.5 kg"; "" for none. */
 export function formatQty(num, unit) {
   return num > 0 ? `${round(num)} ${unit}` : "";
@@ -818,7 +824,7 @@ export class BasketView extends HTMLElement {
   _qtyRow(scope, num, unit, text, typed = null) {
     // typed: the text in the composer's field while it is being edited, kept as it is ("1," stays "1,").
     const shown = typed ?? (text || (num ? this._qtyLabel(formatQty(num, unit)).split(" ")[0] : ""));
-    const amount = `<input class="qn" name="${scope === "sheet" ? "qnum" : "dqty"}" inputmode="decimal" maxlength="50" value="${esc(shown)}" placeholder="-">`;
+    const amount = `<input class="qn" name="${scope === "sheet" ? "qnum" : "dqty"}" inputmode="decimal" maxlength="${text ? 50 : 10}" value="${esc(shown)}" placeholder="-">`;
     return `<div class="qrow" data-scope="${scope}">
       <button type="button" class="step" data-qstep="-1" title="${esc(this.t("less"))}">${icon("minus")}</button>${amount}
       <button type="button" class="step" data-qstep="1" title="${esc(this.t("more"))}">${icon("plus")}</button>
@@ -882,7 +888,19 @@ export class BasketView extends HTMLElement {
     }
     // The amount in the composer can be typed too (#7).
     const composer = root.querySelector(".composer");
-    composer.addEventListener("input", (e) => { if (e.target.name === "dqty") this._typeQty(e.target.value); });
+    // An amount is a number only (#8): other characters are dropped as they are typed.
+    root.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.name !== "dqty" && el.name !== "qnum") return;
+      const ok = amountText(el.value);
+      if (ok !== el.value) el.value = ok;
+      if (el.name === "dqty") this._typeQty(ok);
+    }, true);
+    // Text from older items ("6x 1.5 l") is selected on entering the field, so typing replaces it.
+    root.addEventListener("focusin", (e) => {
+      const el = e.target;
+      if ((el.name === "dqty" || el.name === "qnum") && amountText(el.value) !== el.value) el.select();
+    });
     composer.addEventListener("keydown", (e) => {
       if (e.target.name !== "dqty") return;
       if (e.key === "Enter") { e.preventDefault(); root.querySelector(".add").requestSubmit(); }
@@ -1494,7 +1512,7 @@ export class BasketView extends HTMLElement {
     return inner;
   }
 
-  /** The quantity buttons of the item editor; the amount is a field (any text, such as "6x 1.5 l"). */
+  /** The quantity buttons of the item editor; the amount is a number field (older items may keep free text, such as "6x 1.5 l"). */
   _sheetQty(sh, item) {
     if (sh.unit === undefined) {
       const q = parseQty(item.quantity);
@@ -1509,8 +1527,10 @@ export class BasketView extends HTMLElement {
   _sheetQuantity() {
     const raw = String(this._val("qnum") ?? "").trim();
     if (!raw) return "";
+    // Older items may keep their free text ("6x 1.5 l") until the amount is changed.
+    if (amountText(raw) !== raw) return raw;
     const n = Number(raw.replace(",", "."));
-    return Number.isFinite(n) ? formatQty(n, this._sheet.unit) : raw;
+    return Number.isFinite(n) ? formatQty(n, this._sheet.unit) : "";
   }
 
   _val(name) {
@@ -1654,18 +1674,13 @@ export class BasketView extends HTMLElement {
     if (el.classList.contains("menu") && list) { this._sheet = { kind: "list" }; this._render(); }
   }
 
-  /** The amount typed in the composer: a number for the chosen unit, "500 g", or any text such as "6x 1.5 l". */
+  /** The amount typed in the composer: a number for the chosen unit. */
   _typeQty(raw) {
     const q = this._syncDraft();
     q.typed = raw;
     q.qtySet = true;
-    const t = raw.trim(), n = Number(t.replace(",", "."));
-    if (!t) Object.assign(q, { num: 0, text: "" });
-    else if (Number.isFinite(n)) Object.assign(q, { num: Math.max(0, n), text: "" });
-    else {
-      const p = parseQty(t);
-      Object.assign(q, p ? { num: p.num, unit: p.unit, text: "" } : { text: t });
-    }
+    const n = Number(raw.replace(",", "."));
+    Object.assign(q, { num: Number.isFinite(n) ? n : 0, text: "" });
     const typed = parseEntry(this._input.value);
     if (typed.quantity) this._input.value = typed.name;
     this._renderSuggestions();
