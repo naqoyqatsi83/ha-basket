@@ -5,6 +5,10 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+### Fixed
+
+- The amount can be typed while adding an item, not only changed with - and + (#7).
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
