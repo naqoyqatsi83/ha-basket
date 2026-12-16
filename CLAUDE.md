@@ -12,6 +12,7 @@ step 5 done: v0.1.0 released on GitHub
 (2026-12-13, tag on `main`, notes from the CHANGELOG section). v0.2.0 released 2026-12-14 (links, notes, important,
 undo, screen on), after pre-releases v0.2.0rc1..rc4 tested by the owner from HACS (beta versions; the owner cannot
 install a branch, so test builds are pre-releases `--prerelease`, folded into one CHANGELOG section at release).
+v0.2.1 (2026-12-15) and v0.2.2 (2026-12-16) followed the same way.
 Next releases the same way, each with the owner's OK.
 
 ## requirements (from the owner, 2026-12-13)
