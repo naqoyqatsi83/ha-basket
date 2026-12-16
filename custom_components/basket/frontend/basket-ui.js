@@ -42,6 +42,10 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tab .n { font-size: 12px; opacity: .75; }
 .tab svg { width: 14px; height: 14px; }
 .tab .lbl, .ltitle { display: none; }
+/* Narrow: the tabs scroll sideways, so "new list" is a fixed button beside them, not the last tab (#9). */
+.tabs [data-act=newlist] { display: none; }
+:host(.wide) .tabs [data-act=newlist] { display: flex; }
+:host(.wide) .bar > .newlist { display: none; }
 /* Wide (a panel, or a big card): the lists in a column on the left, like the to-do page. */
 :host(.wide) .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-content: start; }
 :host(.wide) .bar { grid-column: 1; grid-row: 2 / span 8; flex-direction: column; align-items: stretch; padding: 12px 8px;
@@ -844,6 +848,7 @@ export class BasketView extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${css}</style><div class="wrap">
       <div class="status" hidden></div>
       <div class="bar"><div class="tabs"></div>
+        <button class="icon newlist" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}</button>
         <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button></div>
       <div class="ltitle"></div>
       <form class="add"><input class="entry" autocomplete="off" enterkeyhint="done" placeholder="${esc(this.t("add_placeholder"))}">
@@ -1079,6 +1084,7 @@ export class BasketView extends HTMLElement {
       return;
     }
     const list = this._currentList(state);
+    root.querySelector(".bar > .newlist").hidden = !!this._fixedList;
     setHtml(tabs, this._fixedList ? `<div class="tab on">${esc(list ? list.name : this._fixedList)}</div>`
       : state.lists.map((l) => {
         const open = (state.items[l.id] || []).filter((i) => !i.done).length;

@@ -60,6 +60,14 @@ async function run() {
   const secs = () => [...root.querySelectorAll(".body .sec")].map((s) => s.firstChild.nextSibling.textContent);
   const rows = () => [...root.querySelectorAll(".body > .item .name")].map((n) => n.textContent);
   ok([...root.querySelectorAll(".tab")].map((t) => t.textContent).join("|") === "Groceries9|Drugstore3|Birthday party3|New list", "tabs with open counts and a new-list tab");
+  {
+    const fixed = root.querySelector(".bar > .newlist");
+    ok(getComputedStyle(root.querySelector('.tabs [data-act="newlist"]')).display === "none" && getComputedStyle(fixed).display !== "none",
+      "narrow: new list is a fixed button, not a tab that scrolls away (#9)");
+    fixed.click();
+    ok(root.querySelector("dialog.sheet").open && root.querySelector('dialog.sheet [name="lname"]'), "the fixed button opens the new-list sheet");
+    root.querySelector('dialog.sheet [data-act="close"]').click();
+  }
   ok(secs().join("|") === "Fruit and vegetables|Bakery|Dairy and eggs|Meat and fish|Pantry|Other", "sections in shop order, other last");
   ok(root.querySelector(".basket .t").textContent.trim() === "In the basket (3)", "ticked items in the basket");
 
@@ -717,7 +725,8 @@ async function run() {
   }
   ok(rp.querySelector(".ltitle span").textContent === "Groceries", "list title above the items");
   ok(getComputedStyle(rp.querySelector(".tabs")).flexDirection === "column", "lists in a column");
-  ok(getComputedStyle(rp.querySelector('[data-act="newlist"] .lbl')).display !== "none", "new list with its label");
+  ok(getComputedStyle(rp.querySelector('.tabs [data-act="newlist"] .lbl')).display !== "none"
+    && getComputedStyle(rp.querySelector(".bar > .newlist")).display === "none", "new list with its label, no fixed button");
   ok(getComputedStyle(rp.querySelector(".top .icon")).display === "none", "no menu button on a wide screen");
   rp.querySelector(".ltitle .menu").click();
   ok(rp.querySelector("dialog.sheet").open && rp.querySelector('dialog.sheet [name="lname"]').value === "Groceries", "list menu from the title");

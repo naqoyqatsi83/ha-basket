@@ -5,6 +5,15 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.2.2rc2] - 2026-12-16
+
+A release candidate, to test from HACS (beta versions).
+
+### Fixed
+
+- On a phone, "New list" is a fixed + button beside the list tabs. It was the last tab, off the screen when there
+  were a few lists (#9).
+
 ## [0.2.2rc1] - 2026-12-15
 
 A release candidate, to test from HACS (beta versions).
@@ -132,7 +141,8 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2rc1...HEAD
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2rc2...HEAD
+[0.2.2rc2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2rc1...v0.2.2rc2
 [0.2.2rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.1...v0.2.2rc1
 [0.2.1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0
