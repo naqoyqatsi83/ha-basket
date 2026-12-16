@@ -12,7 +12,8 @@ step 5 done: v0.1.0 released on GitHub
 (2026-12-13, tag on `main`, notes from the CHANGELOG section). v0.2.0 released 2026-12-14 (links, notes, important,
 undo, screen on), after pre-releases v0.2.0rc1..rc4 tested by the owner from HACS (beta versions; the owner cannot
 install a branch, so test builds are pre-releases `--prerelease`, folded into one CHANGELOG section at release).
-v0.2.1 (2026-12-15) and v0.2.2 (2026-12-16) followed the same way.
+v0.2.1 (2026-12-15) and v0.2.2 (2026-12-16) followed the same way. v0.2.3rc1 (lists button, swipe between lists) is with
+the owner for a day or two of testing (2026-12-16); release v0.2.3 when he says so.
 Next releases the same way, each with the owner's OK.
 
 ## requirements (from the owner, 2026-12-13)
@@ -134,7 +135,10 @@ or design.
   *Swipe between lists*): touch swipe anywhere (`touchstart`/`touchend`, at least 60 px, mostly sideways, under
   800 ms, not on `.tabs`, `.catrow`, fields or 24 px from the screen edges; no wrap at the ends), dots under the
   tabs, `+` beside them. Both: the tab row fades where it goes on (`_tabsFade`), the open tab scrolls into view
-  when the list or the width changes (`_tabsView`). Not in the wide layout or with a fixed list.
+  when the list or the width changes (`_tabsView`). Not in the wide layout or with a fixed list. No swipe while a
+  name is typed or from `.composer`/`.sugg` (it would add to the other list). With a mouse (`_mouse`, from
+  `(hover: hover) and (pointer: fine)`; the tabs wrap) only the `+` button, as before; headless Chrome counts as a
+  mouse, so the tests and the demo set `_mouse = false` (demo `mouse=1` for the mouse layout).
 - **Adding a name that is in the basket** (ticked, not cleared) unticks that item, with its amount, note and
   added time, unless new ones are given (`_addItem`). A fresh item instead was discussed; the owner keeps it this
   way for now (2026-12-16) and will say if it bothers him.

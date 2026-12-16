@@ -45,6 +45,7 @@ if (p.get("more")) for (const name of ["Hardware", "Pharmacy", "Pet shop"]) {
 }
 const card = document.createElement(panel ? "basket-panel" : "basket-card");
 if (panel) card.narrow = !!p.get("narrow");
+card._mouse = !!p.get("mouse"); // a phone, also in headless Chrome (the pictures); mouse=1 for the mouse layout
 else card.setConfig(p.get("list") ? { type: "custom:basket-card", list: p.get("list") } : { type: "custom:basket-card" });
 card.hass = hass;
 document.getElementById("box").appendChild(card);

@@ -491,6 +491,8 @@ export class BasketView extends HTMLElement {
     this._basketOpen = this._pref("basket-open") !== "0"; // open unless closed on this device
     this._snowOn = this._pref("snow") === "1";
     this._swipeOn = this._pref("swipe") === "1"; // switch lists by swiping (dots), else the lists button
+    // With a mouse the tabs wrap onto more lines (CSS): no lists button and no swiping, only the + button.
+    this._mouse = !!(globalThis.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches);
     this._awakeOn = this._pref("awake") !== "0"; // the shop app keeps the screen on unless turned off
     this._draft = null; // section and quantity of the item being typed
     this._draftOpen = { note: false, link: false }; // the extra fields of the item being typed that are open
@@ -579,7 +581,9 @@ export class BasketView extends HTMLElement {
 
   _setWidth(width) {
     if (width > 0) this.classList.toggle("wide", width >= this.wideFrom);
-    if (width > 0 && width !== this._width) { this._width = width; this._tabsShown = null; } // the open tab back in view
+    if (!(width > 0) || width === this._width) return;
+    this._width = width;
+    this._tabsShown = null; // the open tab back in view
     const state = this._state();
     this._tabsView(state && this._currentList(state));
   }
@@ -590,13 +594,14 @@ export class BasketView extends HTMLElement {
     if (!tabs) return;
     if (id && id !== this._tabsShown && !this.classList.contains("wide")) {
       const tab = tabs.querySelector(".tab.on"), box = tabs.getBoundingClientRect();
+      // Not laid out yet (a hidden view): try again on the next render or size change.
       if (tab && box.width) {
         const r = tab.getBoundingClientRect(), pad = 44;
         if (r.left < box.left + pad) tabs.scrollLeft += r.left - box.left - pad;
         else if (r.right > box.right - pad) tabs.scrollLeft += r.right - box.right + pad;
+        this._tabsShown = id;
       }
-    }
-    if (id) this._tabsShown = id;
+    } else if (id) this._tabsShown = id;
     this._tabsFade();
   }
 
@@ -609,8 +614,14 @@ export class BasketView extends HTMLElement {
     tabs.classList.toggle("fr", on && tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
   }
 
+  /** Swiping between lists: chosen on this device, and there is more than one list to show. */
+  _swipeMode() {
+    return this._swipeOn && !this._mouse && !this._fixedList && !this.classList.contains("wide");
+  }
+
+  /** A swipe now: not while a sheet is open or a name is being typed (it would land in another list). */
   _swipeAllowed() {
-    return this._swipeOn && !this._fixedList && !this.classList.contains("wide") && !this._sheet;
+    return this._swipeMode() && !this._sheet && !(this._input && this._input.value.trim());
   }
 
   /** Open another list; dir (1 next, -1 previous) slides the items in from that side. */
@@ -1016,7 +1027,7 @@ export class BasketView extends HTMLElement {
     const wrap = root.querySelector(".wrap");
     wrap.addEventListener("touchstart", (e) => {
       const t = e.touches[0];
-      this._touch = e.touches.length === 1 && this._swipeAllowed() && !e.target.closest(".tabs, .catrow, input, textarea, dialog")
+      this._touch = e.touches.length === 1 && this._swipeAllowed() && !e.target.closest(".tabs, .catrow, .composer, .sugg, input, textarea, dialog")
         && t.clientX > 24 && t.clientX < innerWidth - 24 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
     }, { passive: true });
     wrap.addEventListener("touchend", (e) => {
@@ -1182,11 +1193,12 @@ export class BasketView extends HTMLElement {
       return;
     }
     const list = this._currentList(state);
-    root.querySelector(".bar > .newlist").hidden = !!this._fixedList || !this._swipeOn;
+    const swipe = this._swipeMode(), pick = !this._fixedList && !this._mouse && !swipe;
+    root.querySelector(".bar > .newlist").hidden = !!this._fixedList || pick;
     const listsBtn = root.querySelector(".bar > .lists");
-    listsBtn.hidden = !!this._fixedList || this._swipeOn;
+    listsBtn.hidden = !pick;
     setHtml(listsBtn, icon("lists") + state.lists.length);
-    const dots = root.querySelector(".dots"), showDots = !this._fixedList && this._swipeOn && state.lists.length > 1;
+    const dots = root.querySelector(".dots"), showDots = swipe && state.lists.length > 1;
     dots.hidden = !showDots;
     setHtml(dots, showDots ? state.lists.map((l) => `<i class="${list && l.id === list.id ? "on" : ""}"></i>`).join("") : "");
     setHtml(tabs, this._fixedList ? `<div class="tab on">${esc(list ? list.name : this._fixedList)}</div>`
@@ -1607,7 +1619,7 @@ export class BasketView extends HTMLElement {
         + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
         + `<button class="chip" data-act="import">${icon("import")}${t("import")}</button>`
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
-        + (!this.classList.contains("wide") ? `<button class="chip ${this._swipeOn ? "on" : ""}" data-act="swipe" aria-pressed="${this._swipeOn}">${icon("swipe")}${t("swipe_lists")}</button>` : "")
+        + (!this.classList.contains("wide") && !this._fixedList && !this._mouse ? `<button class="chip ${this._swipeOn ? "on" : ""}" data-act="swipe" aria-pressed="${this._swipeOn}">${icon("swipe")}${t("swipe_lists")}</button>` : "")
         + (this.keepAwakeOption && navigator.wakeLock ? `<button class="chip ${this._awakeOn ? "on" : ""}" data-act="awake" aria-pressed="${this._awakeOn}">${icon("sun")}${t("screen_on")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
