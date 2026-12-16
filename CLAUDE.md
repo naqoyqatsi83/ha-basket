@@ -12,8 +12,9 @@ step 5 done: v0.1.0 released on GitHub
 (2026-12-13, tag on `main`, notes from the CHANGELOG section). v0.2.0 released 2026-12-14 (links, notes, important,
 undo, screen on), after pre-releases v0.2.0rc1..rc4 tested by the owner from HACS (beta versions; the owner cannot
 install a branch, so test builds are pre-releases `--prerelease`, folded into one CHANGELOG section at release).
-v0.2.1 (2026-12-15) and v0.2.2 (2026-12-16) followed the same way. v0.2.3rc1 (lists button, swipe between lists) is with
-the owner for a day or two of testing (2026-12-16); release v0.2.3 when he says so.
+v0.2.1 (2026-12-15) and v0.2.2 (2026-12-16) followed the same way. v0.2.3rc1 (lists button, swipe between lists) and
+v0.2.3rc2 (review fixes, #10) are with the owner for a day or two of testing (2026-12-16); release v0.2.3 when
+he says so.
 Next releases the same way, each with the owner's OK.
 
 ## requirements (from the owner, 2026-12-13)
