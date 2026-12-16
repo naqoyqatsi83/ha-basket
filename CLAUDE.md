@@ -129,6 +129,12 @@ or design.
   tombstones; the phone sends the items along as `_items` (keys starting with `_` are not sent), so the undo shows
   at once and works offline in the queue. The shop app keeps the screen on (Screen Wake Lock, asked again when
   shown; `keepAwakeOption`, menu chip *Screen on*, pref `awake`).
+- **Switching lists on a phone (owner's wish, 2026-12-16):** the tabs do not fit. Default: a lists button with
+  their number (`data-act=pick`, sheet `pick`: all lists, New list, Order of lists). Pref `swipe` (list menu chip
+  *Swipe between lists*): touch swipe anywhere (`touchstart`/`touchend`, at least 60 px, mostly sideways, under
+  800 ms, not on `.tabs`, `.catrow`, fields or 24 px from the screen edges; no wrap at the ends), dots under the
+  tabs, `+` beside them. Both: the tab row fades where it goes on (`_tabsFade`), the open tab scrolls into view
+  when the list or the width changes (`_tabsView`). Not in the wide layout or with a fixed list.
 - **Adding a name that is in the basket** (ticked, not cleared) unticks that item, with its amount, note and
   added time, unless new ones are given (`_addItem`). A fresh item instead was discussed; the owner keeps it this
   way for now (2026-12-16) and will say if it bothers him.

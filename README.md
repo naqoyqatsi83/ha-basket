@@ -53,7 +53,9 @@ Home Assistant.
 - **Normal Home Assistant to-do lists:** each list is a to-do entity, so the to-do page, voice assistants
   ("add bread to groceries") and automations keep working, and their changes show up in Basket.
 - **Its own page in the sidebar**, like Home Assistant's to-do lists, and a **card** for your dashboards. On a
-  wide screen the lists are a column on the left; on a phone they are tabs.
+  wide screen the lists are a column on the left; on a phone they are tabs, and a button with the number of lists
+  opens all of them. Or, on each phone, `...` > *Swipe between lists*: swipe sideways anywhere to go to the next or
+  previous list, with dots under the tabs that show where you are.
 - **In your language**, the one of your Home Assistant profile (also in the shop app): English, Czech,
   Chinese (simplified), Dutch, French, German, Italian, Polish, Portuguese, Slovak, Spanish and Ukrainian.
   Light and dark themes.
@@ -109,8 +111,8 @@ How to use it:
   `+`. A suggestion (tap or arrow keys) fills in all three.
 - **Tick off:** tap the item. Ticked items go to *In the basket* at the bottom; *Clear* removes them.
 - **Edit:** the pencil opens name, quantity and section, and *Delete*.
-- **Lists and sections:** the three dots open the list (rename, private, delete) and its sections. `+` after the
-  tabs makes a new list.
+- **Lists and sections:** the three dots open the list (rename, private, delete) and its sections. *New list* is in
+  the lists button on a phone (`+` beside the tabs when swiping, under the lists on a wide screen).
 
 ## Home Assistant's to-do lists
 

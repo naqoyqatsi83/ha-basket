@@ -5,6 +5,13 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+### Added
+
+- On a phone, a button beside the list tabs shows the number of lists and opens all of them, with *New list* and
+  *Order of lists*. The tab row fades out where it goes on, and the open list's tab scrolls into view.
+- *Swipe between lists* (list menu, on each phone): swipe sideways anywhere to go to the next or previous list.
+  Dots under the tabs show where you are; `+` beside the tabs makes a new list.
+
 ## [0.2.2] - 2026-12-16
 
 ### Changed

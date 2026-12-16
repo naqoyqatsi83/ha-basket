@@ -61,12 +61,47 @@ async function run() {
   const rows = () => [...root.querySelectorAll(".body > .item .name")].map((n) => n.textContent);
   ok([...root.querySelectorAll(".tab")].map((t) => t.textContent).join("|") === "Groceries9|Drugstore3|Birthday party3|New list", "tabs with open counts and a new-list tab");
   {
-    const fixed = root.querySelector(".bar > .newlist");
-    ok(getComputedStyle(root.querySelector('.tabs [data-act="newlist"]')).display === "none" && getComputedStyle(fixed).display !== "none",
-      "narrow: new list is a fixed button, not a tab that scrolls away (#9)");
-    fixed.click();
-    ok(root.querySelector("dialog.sheet").open && root.querySelector('dialog.sheet [name="lname"]'), "the fixed button opens the new-list sheet");
+    // Narrow: by default a lists button with their number opens all lists (#9); "new list" is not a tab there.
+    const lb = root.querySelector(".bar > .lists"), plus = root.querySelector(".bar > .newlist"), dots = root.querySelector(".dots");
+    ok(getComputedStyle(root.querySelector('.tabs [data-act="newlist"]')).display === "none" && !lb.hidden && lb.textContent === "3"
+      && plus.hidden && dots.hidden, "narrow: a lists button with the number of lists, no dots");
+    lb.click();
+    const picks = () => [...root.querySelectorAll("dialog.sheet .pick")].map((b) => b.textContent);
+    ok(root.querySelector("dialog.sheet").open && picks().join("|") === "Groceries9|Drugstore3|Birthday party3|New list|Order of lists"
+      && root.querySelector("dialog.sheet .pick.on").textContent === "Groceries9", "lists sheet: all lists, new list, their order");
+    root.querySelector('dialog.sheet [data-list="drugstore"]').click();
+    ok(!root.querySelector("dialog.sheet").open && root.querySelector(".tab.on").textContent === "Drugstore3", "a list picked in the sheet opens");
+    lb.click();
+    root.querySelector('dialog.sheet .pick[data-act="newlist"]').click();
+    ok(root.querySelector('dialog.sheet [name="lname"]'), "new list from the lists sheet");
     root.querySelector('dialog.sheet [data-act="close"]').click();
+    // Swipe between lists instead (list menu), with dots and a fixed + for new lists.
+    root.querySelector(".bar > .menu").click();
+    root.querySelector('dialog.sheet [data-act="swipe"]').click();
+    root.querySelector('dialog.sheet [data-act="close"]').click();
+    ok(lb.hidden && !plus.hidden && !dots.hidden && dots.querySelectorAll("i").length === 3
+      && [...dots.querySelectorAll("i")].findIndex((i) => i.classList.contains("on")) === 1, "swipe: dots show the open list, + for new lists");
+    const body = root.querySelector(".body"), r = body.getBoundingClientRect(), y = r.top + 40;
+    const swipe = (x1, x2, el = body) => {
+      const tp = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, composed: true, touches: [tp(x1)], changedTouches: [tp(x1)] }));
+      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, composed: true, touches: [], changedTouches: [tp(x2)] }));
+    };
+    swipe(r.left + 200, r.left + 60);
+    ok(root.querySelector(".tab.on").textContent === "Birthday party3" && dots.querySelectorAll("i")[2].classList.contains("on")
+      && body.classList.contains("from-r"), "swipe left: the next list slides in");
+    swipe(r.left + 200, r.left + 60);
+    ok(root.querySelector(".tab.on").textContent === "Birthday party3", "nothing after the last list");
+    swipe(r.left + 60, r.left + 100);
+    ok(root.querySelector(".tab.on").textContent === "Birthday party3", "a short move is no swipe");
+    swipe(r.left + 60, r.left + 200, root.querySelector(".tabs"));
+    ok(root.querySelector(".tab.on").textContent === "Birthday party3", "no swipe on the tabs (they scroll)");
+    swipe(r.left + 60, r.left + 200); swipe(r.left + 60, r.left + 200);
+    ok(root.querySelector(".tab.on").textContent === "Groceries9" && body.classList.contains("from-l"), "swipe right: back to the first list");
+    root.querySelector(".bar > .menu").click();
+    root.querySelector('dialog.sheet [data-act="swipe"]').click();
+    root.querySelector('dialog.sheet [data-act="close"]').click();
+    ok(!lb.hidden && dots.hidden && localStorage.getItem("basket:swipe") === "0", "back to the lists button, kept on the device");
   }
   ok(secs().join("|") === "Fruit and vegetables|Bakery|Dairy and eggs|Meat and fish|Pantry|Other", "sections in shop order, other last");
   ok(root.querySelector(".basket .t").textContent.trim() === "In the basket (3)", "ticked items in the basket");
@@ -726,7 +761,8 @@ async function run() {
   ok(rp.querySelector(".ltitle span").textContent === "Groceries", "list title above the items");
   ok(getComputedStyle(rp.querySelector(".tabs")).flexDirection === "column", "lists in a column");
   ok(getComputedStyle(rp.querySelector('.tabs [data-act="newlist"] .lbl')).display !== "none"
-    && getComputedStyle(rp.querySelector(".bar > .newlist")).display === "none", "new list with its label, no fixed button");
+    && getComputedStyle(rp.querySelector(".bar > .newlist")).display === "none" && getComputedStyle(rp.querySelector(".bar > .lists")).display === "none"
+    && getComputedStyle(rp.querySelector(".dots")).display === "none", "new list with its label, no lists button or dots");
   ok(getComputedStyle(rp.querySelector(".top .icon")).display === "none", "no menu button on a wide screen");
   rp.querySelector(".ltitle .menu").click();
   ok(rp.querySelector("dialog.sheet").open && rp.querySelector('dialog.sheet [name="lname"]').value === "Groceries", "list menu from the title");
