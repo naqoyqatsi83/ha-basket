@@ -30,11 +30,19 @@ try {
   // the basket closed unless basket=1 (as in the README pictures), snow with snow=1
   localStorage.setItem("basket:basket-open", p.get("basket") ? "1" : "0");
   localStorage.setItem("basket:snow", p.get("snow") ? "1" : "0");
+  // switch lists by swiping (dots) with swipe=1, else the lists button
+  localStorage.setItem("basket:swipe", p.get("swipe") ? "1" : "0");
 } catch (e) {}
 const panel = !!p.get("panel");
 if (panel) { document.body.classList.add("bare"); document.getElementById("box").style.maxWidth = "none"; }
 
 const hass = new FakeHass({ language: p.get("lang") || "en", latency: +(p.get("latency") ?? 60) });
+// more=1: three more lists, so the tabs do not fit on a phone
+if (p.get("more")) for (const name of ["Hardware", "Pharmacy", "Pet shop"]) {
+  const id = name.toLowerCase().replace(" ", "-");
+  hass.data.lists.push({ id, name, private: false, mine: true, created: Date.now() - 864e5, changed: Date.now() - 864e5 });
+  hass.data.items[id] = [];
+}
 const card = document.createElement(panel ? "basket-panel" : "basket-card");
 if (panel) card.narrow = !!p.get("narrow");
 else card.setConfig(p.get("list") ? { type: "custom:basket-card", list: p.get("list") } : { type: "custom:basket-card" });
@@ -48,6 +56,7 @@ setTimeout(() => {
   const state = card._state();
   const list = card._currentList(state);
   if (p.get("basket")) card._basketOpen = true;
+  if (p.get("open")) card._listId = p.get("open"); // the list shown (open=drugstore)
   const sheet = p.get("sheet");
   const coffee = (state.items[list.id] || []).find((i) => i.name === "Coffee beans");
   if (sheet === "item") card._sheet = { kind: "item", id: state.items[list.id][4].id };

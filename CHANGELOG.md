@@ -5,6 +5,17 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.2.3rc1] - 2026-12-16
+
+A release candidate, to test from HACS (beta versions).
+
+### Added
+
+- On a phone, a button beside the list tabs shows the number of lists and opens all of them, with *New list* and
+  *Order of lists*. The tab row fades out where it goes on, and the open list's tab scrolls into view.
+- *Swipe between lists* (list menu, on each phone): swipe sideways anywhere to go to the next or previous list.
+  Dots under the tabs show where you are; `+` beside the tabs makes a new list.
+
 ## [0.2.2] - 2026-12-16
 
 ### Changed
@@ -135,7 +146,8 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.3rc1...HEAD
+[0.2.3rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2...v0.2.3rc1
 [0.2.2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.1.0...v0.2.0

@@ -42,10 +42,34 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .tab .n { font-size: 12px; opacity: .75; }
 .tab svg { width: 14px; height: 14px; }
 .tab .lbl, .ltitle { display: none; }
-/* Narrow: the tabs scroll sideways, so "new list" is a fixed button beside them, not the last tab (#9). */
+/* Narrow: the tabs scroll sideways, so "new list" is a fixed button beside them, not the last tab (#9). Or,
+   by default, a button with the number of lists that opens all of them (pick sheet). The row fades out where it
+   goes on (fl, fr). With "swipe between lists" the dots under the tabs show where the list is. */
 .tabs [data-act=newlist] { display: none; }
 :host(.wide) .tabs [data-act=newlist] { display: flex; }
-:host(.wide) .bar > .newlist { display: none; }
+:host(.wide) .bar > .newlist, :host(.wide) .bar > .lists, :host(.wide) .dots { display: none; }
+.bar > .lists { width: auto; padding: 0 10px; gap: 4px; display: flex; align-items: center; background: var(--b-soft);
+  color: var(--primary-text-color, #1c1d21); font-size: 13px; font-weight: 600; }
+.bar > .lists svg { width: 18px; height: 18px; }
+.tabs.fr { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.tabs.fl { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px); mask-image: linear-gradient(to right, transparent, #000 44px); }
+.tabs.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+.dots { display: flex; justify-content: center; gap: 6px; padding: 8px 0 0; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--divider-color, #c8c8cf); transition: width .2s, background .2s; }
+.dots i.on { width: 16px; background: var(--b-accent); }
+.body.from-r { animation: from-r .2s ease-out; }
+.body.from-l { animation: from-l .2s ease-out; }
+@keyframes from-r { from { transform: translateX(32px); opacity: .3; } }
+@keyframes from-l { from { transform: translateX(-32px); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .body.from-r, .body.from-l { animation: none; } }
+.pick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 10px; border-radius: 12px; font-size: 16px; text-align: left; }
+.pick svg { width: 18px; height: 18px; color: var(--secondary-text-color, #6b6c75); }
+.pick .n { margin-left: auto; font-size: 13px; color: var(--secondary-text-color, #6b6c75); }
+.pick.on { background: color-mix(in srgb, var(--b-accent) 15%, transparent); color: var(--b-accent); font-weight: 600; }
+.pick.more { color: var(--b-accent); border-top: 1px solid var(--divider-color, #e3e3e8); border-radius: 0; margin-top: 4px; }
+.pick.more + .pick.more { border-top: 0; margin-top: 0; }
+.pick.more svg { color: var(--b-accent); }
 /* Wide (a panel, or a big card): the lists in a column on the left, like the to-do page. */
 :host(.wide) .wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-content: start; }
 :host(.wide) .bar { grid-column: 1; grid-row: 2 / span 8; flex-direction: column; align-items: stretch; padding: 12px 8px;
@@ -220,6 +244,8 @@ const ICON = {
   note: '<path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  swipe: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  lists: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   link: '<path d="M10.5 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
 };
 const icon = (name) => `<svg viewBox="0 0 24 24">${ICON[name]}</svg>`;
@@ -464,6 +490,7 @@ export class BasketView extends HTMLElement {
     this._sheet = null; // {kind: "item"|"cats"|"list"|"new", ...}
     this._basketOpen = this._pref("basket-open") !== "0"; // open unless closed on this device
     this._snowOn = this._pref("snow") === "1";
+    this._swipeOn = this._pref("swipe") === "1"; // switch lists by swiping (dots), else the lists button
     this._awakeOn = this._pref("awake") !== "0"; // the shop app keeps the screen on unless turned off
     this._draft = null; // section and quantity of the item being typed
     this._draftOpen = { note: false, link: false }; // the extra fields of the item being typed that are open
@@ -552,6 +579,59 @@ export class BasketView extends HTMLElement {
 
   _setWidth(width) {
     if (width > 0) this.classList.toggle("wide", width >= this.wideFrom);
+    if (width > 0 && width !== this._width) { this._width = width; this._tabsShown = null; } // the open tab back in view
+    const state = this._state();
+    this._tabsView(state && this._currentList(state));
+  }
+
+  /** The tab of the open list is scrolled into view when the list changes (a swipe, the lists sheet). */
+  _tabsView(list) {
+    const tabs = this.shadowRoot.querySelector(".tabs"), id = list && list.id;
+    if (!tabs) return;
+    if (id && id !== this._tabsShown && !this.classList.contains("wide")) {
+      const tab = tabs.querySelector(".tab.on"), box = tabs.getBoundingClientRect();
+      if (tab && box.width) {
+        const r = tab.getBoundingClientRect(), pad = 44;
+        if (r.left < box.left + pad) tabs.scrollLeft += r.left - box.left - pad;
+        else if (r.right > box.right - pad) tabs.scrollLeft += r.right - box.right + pad;
+      }
+    }
+    if (id) this._tabsShown = id;
+    this._tabsFade();
+  }
+
+  /** The tab row fades out on a side where it goes on. */
+  _tabsFade() {
+    const tabs = this.shadowRoot && this.shadowRoot.querySelector(".tabs");
+    if (!tabs) return;
+    const on = !this.classList.contains("wide") && tabs.scrollWidth > tabs.clientWidth + 1;
+    tabs.classList.toggle("fl", on && tabs.scrollLeft > 1);
+    tabs.classList.toggle("fr", on && tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
+  }
+
+  _swipeAllowed() {
+    return this._swipeOn && !this._fixedList && !this.classList.contains("wide") && !this._sheet;
+  }
+
+  /** Open another list; dir (1 next, -1 previous) slides the items in from that side. */
+  _showList(id, dir = 0) {
+    this._listId = id;
+    try { localStorage.setItem(this.storageKey, id); } catch (x) { /* ignore */ }
+    this._draft = null;
+    this._dropDraftExtras();
+    this._sheet = null;
+    this._render();
+    const body = this.shadowRoot.querySelector(".body");
+    body.classList.remove("from-r", "from-l");
+    if (dir) { void body.offsetWidth; body.classList.add(dir > 0 ? "from-r" : "from-l"); }
+  }
+
+  /** The next (1) or previous (-1) list, by a swipe. Nothing past the first or the last. */
+  _stepList(dir) {
+    const state = this._state(), list = state && this._currentList(state);
+    if (!list) return;
+    const n = state.lists.findIndex((l) => l.id === list.id) + dir;
+    if (n >= 0 && n < state.lists.length) this._showList(state.lists[n].id, dir);
   }
 
   disconnectedCallback() {
@@ -849,8 +929,9 @@ export class BasketView extends HTMLElement {
       <div class="status" hidden></div>
       <div class="bar"><div class="tabs"></div>
         <button class="icon newlist" data-act="newlist" title="${esc(this.t("new_list"))}">${icon("plus")}</button>
+        <button class="icon lists" data-act="pick" title="${esc(this.t("lists"))}"></button>
         <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button></div>
-      <div class="ltitle"></div>
+      <div class="dots" hidden></div><div class="ltitle"></div>
       <form class="add"><input class="entry" autocomplete="off" enterkeyhint="done" placeholder="${esc(this.t("add_placeholder"))}">
         <button class="go" type="submit" title="${esc(this.t("add"))}">${icon("plus")}</button></form>
       <div class="sugg" hidden></div><div class="composer" hidden></div>
@@ -929,6 +1010,23 @@ export class BasketView extends HTMLElement {
       else if (e.key === "Escape") { input.value = ""; this._draft = null; this._dropDraftExtras(); this._renderSuggestions(); }
     });
     root.querySelector(".wrap").addEventListener("click", (e) => this._click(e));
+    root.querySelector(".tabs").addEventListener("scroll", () => this._tabsFade(), { passive: true });
+    // Swipe between lists: a quick sideways move of one finger anywhere, except where something scrolls sideways
+    // itself (tabs, section chips) or takes text, and not from the screen edges (the phone's back gesture).
+    const wrap = root.querySelector(".wrap");
+    wrap.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      this._touch = e.touches.length === 1 && this._swipeAllowed() && !e.target.closest(".tabs, .catrow, input, textarea, dialog")
+        && t.clientX > 24 && t.clientX < innerWidth - 24 ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+    }, { passive: true });
+    wrap.addEventListener("touchend", (e) => {
+      const s = this._touch, t = e.changedTouches[0];
+      this._touch = null;
+      if (!s || !t || Date.now() - s.at > 800) return;
+      const dx = t.clientX - s.x, dy = t.clientY - s.y;
+      if (Math.abs(dx) >= 60 && Math.abs(dx) > 2 * Math.abs(dy)) this._stepList(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    wrap.addEventListener("touchcancel", () => { this._touch = null; }, { passive: true });
     // A picture for the item being typed: kept until it is added. The file field stays outside the composer, so
     // no redraw removes it while the camera or the gallery is open.
     const draftFile = root.querySelector(".draftfile");
@@ -1084,7 +1182,13 @@ export class BasketView extends HTMLElement {
       return;
     }
     const list = this._currentList(state);
-    root.querySelector(".bar > .newlist").hidden = !!this._fixedList;
+    root.querySelector(".bar > .newlist").hidden = !!this._fixedList || !this._swipeOn;
+    const listsBtn = root.querySelector(".bar > .lists");
+    listsBtn.hidden = !!this._fixedList || this._swipeOn;
+    setHtml(listsBtn, icon("lists") + state.lists.length);
+    const dots = root.querySelector(".dots"), showDots = !this._fixedList && this._swipeOn && state.lists.length > 1;
+    dots.hidden = !showDots;
+    setHtml(dots, showDots ? state.lists.map((l) => `<i class="${list && l.id === list.id ? "on" : ""}"></i>`).join("") : "");
     setHtml(tabs, this._fixedList ? `<div class="tab on">${esc(list ? list.name : this._fixedList)}</div>`
       : state.lists.map((l) => {
         const open = (state.items[l.id] || []).filter((i) => !i.done).length;
@@ -1093,6 +1197,7 @@ export class BasketView extends HTMLElement {
     setHtml(root.querySelector(".ltitle"), list ? `<span>${esc(list.name)}</span>${list.private ? icon("lock") : ""}
       <button class="icon menu" title="${esc(this.t("menu"))}">${icon("dots")}</button>` : "");
     setHtml(body, list ? this._renderList(state, list) : `<div class="empty">${esc(this.t("no_list", { name: this._fixedList || "" }))}</div>`);
+    this._tabsView(list);
     this._renderSuggestions();
     // The sheet is a modal dialog (always on screen, also on a long card).
     // Keep what is typed in it when a change from elsewhere re-renders it.
@@ -1468,6 +1573,14 @@ export class BasketView extends HTMLElement {
       if (!id) { this._sheet = null; return ""; }
       const src = this._imageSrc(id);
       inner = head(item.name) + `<button class="picbig" data-act="close">${src ? `<img src="${esc(src)}" alt="${esc(item.name)}">` : esc(this.t("loading"))}</button>`;
+    } else if (sh.kind === "pick") {
+      inner = head(this.t("lists"))
+        + state.lists.map((l) => {
+          const open = (state.items[l.id] || []).filter((i) => !i.done).length;
+          return `<button class="pick ${list && l.id === list.id ? "on" : ""}" data-list="${esc(l.id)}">${icon(l.private ? "lock" : "lists")}<span>${esc(l.name)}</span><span class="n">${open || ""}</span></button>`;
+        }).join("")
+        + `<button class="pick more" data-act="newlist">${icon("plus")}${t("new_list")}</button>`
+        + (state.lists.length > 1 ? `<button class="pick more" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "");
     } else if (sh.kind === "lists") {
       const lists = state.lists;
       inner = head(this.t("list_order"))
@@ -1494,6 +1607,7 @@ export class BasketView extends HTMLElement {
         + (state.lists.length > 1 ? `<button class="chip" data-act="lists">${icon("updown")}${t("list_order")}</button>` : "")
         + `<button class="chip" data-act="import">${icon("import")}${t("import")}</button>`
         + (this.showAppLink ? `<button class="chip" data-act="app">${icon("phone")}${t("shop_app")}</button>` : "")
+        + (!this.classList.contains("wide") ? `<button class="chip ${this._swipeOn ? "on" : ""}" data-act="swipe" aria-pressed="${this._swipeOn}">${icon("swipe")}${t("swipe_lists")}</button>` : "")
         + (this.keepAwakeOption && navigator.wakeLock ? `<button class="chip ${this._awakeOn ? "on" : ""}" data-act="awake" aria-pressed="${this._awakeOn}">${icon("sun")}${t("screen_on")}</button>` : "")
         + `<button class="chip ${this._snowOn ? "on" : ""}" data-act="snow" aria-pressed="${this._snowOn}">${icon("snow")}${t("snow")}</button></div>`
         + `<div class="row"><button class="btn warn" data-act="dellist">${t(sh.confirm ? "delete_sure" : "delete_list")}</button><button class="btn" data-act="close">${t("cancel")}</button><button class="btn main" data-act="savelist">${t("save")}</button></div>`;
@@ -1549,7 +1663,7 @@ export class BasketView extends HTMLElement {
     if (!el) return;
     const state = this._state(), list = state && this._currentList(state);
     const d = el.dataset;
-    if (d.list) { this._listId = d.list; try { localStorage.setItem(this.storageKey, d.list); } catch (x) { /* ignore */ } this._draft = null; this._dropDraftExtras(); this._render(); return; }
+    if (d.list) { this._showList(d.list); return; }
     if (d.sugg !== undefined) { const s = this._suggestions()[+d.sugg]; if (s) this._pickSuggestion(s); this._input.focus(); this._render(); return; }
     if (d.quick) { const m = state.memory[d.quick]; if (m) this._addRemembered(m); this._render(); return; }
     if (d.dfield) { // open or close the note or link field of the item being typed
@@ -1612,6 +1726,8 @@ export class BasketView extends HTMLElement {
         return;
       }
       case "awake": this._awakeOn = !this._awakeOn; this._setPref("awake", this._awakeOn ? "1" : "0"); this._keepAwake(); this._render(); return;
+      case "pick": this._sheet = { kind: "pick" }; this._render(); return;
+      case "swipe": this._swipeOn = !this._swipeOn; this._setPref("swipe", this._swipeOn ? "1" : "0"); this._render(); return;
       case "snow": this._snowOn = !this._snowOn; this._setPref("snow", this._snowOn ? "1" : "0"); this._render(); return;
       case "newlist": this._sheet = { kind: "new" }; this._render(); setTimeout(() => this.shadowRoot.querySelector('.sheet [name="lname"]')?.focus()); return;
       case "cats": this._sheet = { kind: "cats" }; this._render(); return;
