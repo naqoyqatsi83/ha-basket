@@ -128,6 +128,9 @@ or design.
   tombstones; the phone sends the items along as `_items` (keys starting with `_` are not sent), so the undo shows
   at once and works offline in the queue. The shop app keeps the screen on (Screen Wake Lock, asked again when
   shown; `keepAwakeOption`, menu chip *Screen on*, pref `awake`).
+- **Adding a name that is in the basket** (ticked, not cleared) unticks that item, with its amount, note and
+  added time, unless new ones are given (`_addItem`). A fresh item instead was discussed; the owner keeps it this
+  way for now (2026-12-16) and will say if it bothers him.
 - **Redraws:** parts of the view are redrawn only when their HTML changed (`setHtml`); a redraw under a mouse
   press loses the click (#6). Changes that need a connection are shown at once (`_inflight`).
 - **Demo and tests:** `demo/fake-hass.js` mimics the websocket commands (events before the result, like HA);
