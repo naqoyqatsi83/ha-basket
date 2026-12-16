@@ -5,6 +5,14 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+### Fixed
+
+- No swipe to another list while a name is being typed, or when the swipe starts on the section or amount buttons
+  under the field: the name would have gone to the other list.
+- With a mouse (where the tabs wrap onto more lines) the `+` button stays beside the tabs, as before; there is no
+  lists button and no *Swipe between lists*. A card that shows one list has no *Swipe between lists* either.
+- The open list's tab also scrolls into view when the card was first drawn in a hidden view (#10).
+
 ## [0.2.3rc1] - 2026-12-16
 
 A release candidate, to test from HACS (beta versions).

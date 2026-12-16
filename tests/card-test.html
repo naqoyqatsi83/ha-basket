@@ -50,8 +50,9 @@ async function run() {
 
   // the card
   const hass = new FakeHass({ latency: 30 });
-  try { ["basket-card:list", "basket:basket-open", "basket:snow"].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  try { ["basket-card:list", "basket:basket-open", "basket:snow", "basket:swipe"].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
   const card = document.createElement("basket-card");
+  card._mouse = false; // a phone (headless Chrome counts as a mouse)
   card.setConfig({ type: "custom:basket-card" });
   card.hass = hass;
   document.getElementById("box").appendChild(card);
@@ -98,6 +99,16 @@ async function run() {
     ok(root.querySelector(".tab.on").textContent === "Birthday party3", "no swipe on the tabs (they scroll)");
     swipe(r.left + 60, r.left + 200); swipe(r.left + 60, r.left + 200);
     ok(root.querySelector(".tab.on").textContent === "Groceries9" && body.classList.contains("from-l"), "swipe right: back to the first list");
+    card._input.value = "Milk";
+    swipe(r.left + 200, r.left + 60);
+    ok(root.querySelector(".tab.on").textContent === "Groceries9", "no swipe while a name is typed (it would go to another list)");
+    card._input.value = "";
+    card._mouse = true; card._render();
+    root.querySelector(".bar > .menu").click();
+    ok(lb.hidden && !plus.hidden && dots.hidden && !root.querySelector('dialog.sheet [data-act="swipe"]'),
+      "with a mouse: the + button, no lists button, dots or swipe chip");
+    root.querySelector('dialog.sheet [data-act="close"]').click();
+    card._mouse = false; card._render();
     root.querySelector(".bar > .menu").click();
     root.querySelector('dialog.sheet [data-act="swipe"]').click();
     root.querySelector('dialog.sheet [data-act="close"]').click();
@@ -336,12 +347,17 @@ async function run() {
   // fixed list and Slovak
   const hass2 = new FakeHass({ language: "sk", latency: 10 });
   const card2 = document.createElement("basket-card");
+  card2._mouse = false;
   card2.setConfig({ type: "custom:basket-card", list: "drugstore" });
   card2.hass = hass2;
   document.getElementById("box").appendChild(card2);
   await wait(60);
   const r2 = card2.shadowRoot;
   ok(r2.querySelectorAll(".tab").length === 1 && r2.querySelector(".tab").textContent === "Drugstore", "list: shows only that list");
+  ok(r2.querySelector(".bar > .lists").hidden && r2.querySelector(".bar > .newlist").hidden, "list: no lists button or + button");
+  r2.querySelector(".bar > .menu").click();
+  ok(r2.querySelector("dialog.sheet").open && !r2.querySelector('dialog.sheet [data-act="swipe"]'), "list: no swipe chip in its menu");
+  r2.querySelector('dialog.sheet [data-act="close"]').click();
   ok(r2.querySelector(".entry").placeholder.startsWith("Pridajte") && r2.querySelector(".sec").textContent.includes("Dom\u00e1cnos\u0165"), "Slovak texts");
 
   // narrow card: tabs; the sidebar page on a wide screen: lists in a column

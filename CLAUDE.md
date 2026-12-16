@@ -135,7 +135,10 @@ or design.
   *Swipe between lists*): touch swipe anywhere (`touchstart`/`touchend`, at least 60 px, mostly sideways, under
   800 ms, not on `.tabs`, `.catrow`, fields or 24 px from the screen edges; no wrap at the ends), dots under the
   tabs, `+` beside them. Both: the tab row fades where it goes on (`_tabsFade`), the open tab scrolls into view
-  when the list or the width changes (`_tabsView`). Not in the wide layout or with a fixed list.
+  when the list or the width changes (`_tabsView`). Not in the wide layout or with a fixed list. No swipe while a
+  name is typed or from `.composer`/`.sugg` (it would add to the other list). With a mouse (`_mouse`, from
+  `(hover: hover) and (pointer: fine)`; the tabs wrap) only the `+` button, as before; headless Chrome counts as a
+  mouse, so the tests and the demo set `_mouse = false` (demo `mouse=1` for the mouse layout).
 - **Adding a name that is in the basket** (ticked, not cleared) unticks that item, with its amount, note and
   added time, unless new ones are given (`_addItem`). A fresh item instead was discussed; the owner keeps it this
   way for now (2026-12-16) and will say if it bothers him.
