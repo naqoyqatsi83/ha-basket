@@ -5,6 +5,10 @@ All notable changes to this project are documented here, in the form of
 
 ## [Unreleased]
 
+## [0.2.3rc2] - 2026-12-16
+
+A release candidate, to test from HACS (beta versions).
+
 ### Fixed
 
 - No swipe to another list while a name is being typed, or when the swipe starts on the section or amount buttons
@@ -154,7 +158,8 @@ The first release.
 - All frontend files load with the version of the installed integration, so a browser cannot mix an old cached
   file with a new one after an update.
 
-[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.3rc1...HEAD
+[Unreleased]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.3rc2...HEAD
+[0.2.3rc2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.3rc1...v0.2.3rc2
 [0.2.3rc1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.2...v0.2.3rc1
 [0.2.2]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/naqoyqatsi83/ha-basket/compare/v0.2.0...v0.2.1
